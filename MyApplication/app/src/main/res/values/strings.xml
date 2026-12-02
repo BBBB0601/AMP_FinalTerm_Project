@@ -1,3 +1,111 @@
 <resources>
-    <string name="app_name">My Application</string>
+    <string name="app_name">RoomFit AR</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">홈</string>
+    <string name="nav_saved">저장한 배치</string>
+    <string name="nav_settings">설정</string>
+
+    <!-- SCR-001: Home Screen -->
+    <string name="home_headline_prefix">"내 방에 "</string>
+    <string name="home_headline_highlight">미리 놓아보세요.</string>
+    <string name="home_subtitle">가구 치수만 입력하면 실제 크기로 배치하고 동선까지 확인할 수 있어요.</string>
+    <string name="home_reset_desc">초기화</string>
+    <string name="home_step_1">STEP 1</string>
+    <string name="home_est_time">약 30초</string>
+    <string name="home_card_title">가구 정보를 알려주세요</string>
+    <string name="home_label_name">가구 이름</string>
+    <string name="home_hint_name">예: 책상, 3단 서랍장</string>
+    <string name="home_label_type">배치 구분</string>
+    <string name="home_type_new">신규 구매 예정</string>
+    <string name="home_type_existing">기존 배치 가구</string>
+    <string name="home_label_width">가로 W</string>
+    <string name="home_label_depth">깊이 D</string>
+    <string name="home_label_height">높이 H</string>
+    <string name="home_import_clipboard_title">거래 글에서 치수 가져오기</string>
+    <string name="home_import_clipboard_sub">복사한 글에서 숫자를 자동으로 찾아드려요</string>
+    <string name="home_presets_title">자주 찾는 가구</string>
+    <string name="home_presets_more">전체 보기</string>
+    <string name="home_presets_sheet_title">자주 찾는 가구 프리셋</string>
+    <string name="home_presets_sheet_sub">원클릭으로 실측 치수를 바로 입력하세요</string>
+    <string name="home_cta_ar">AR로 공간 확인하기</string>
+    <string name="home_privacy_note">입력한 치수는 기기에만 안전하게 저장돼요</string>
+
+    <!-- Presets -->
+    <string name="preset_desk">책상</string>
+    <string name="preset_drawer">3단 서랍장</string>
+    <string name="preset_fridge">소형 냉장고</string>
+    <string name="preset_bed">슈퍼싱글 침대</string>
+    <string name="preset_wardrobe">원룸 옷장</string>
+    <string name="preset_table">2인 식탁</string>
+
+    <!-- Home Toasts & Validation -->
+    <string name="toast_parse_success">치수를 자동으로 추출했습니다!</string>
+    <string name="toast_parse_fail">치수 형식을 찾을 수 없습니다.</string>
+    <string name="toast_clipboard_empty">클립보드가 비어있습니다.</string>
+    <string name="toast_name_required">가구 이름을 입력해주세요.</string>
+    <string name="toast_invalid_dimensions">치수는 10cm ~ 300cm 범위 내로 입력해주세요.</string>
+    <string name="toast_ar_bridge_ready">AR 브릿지 전송 준비 (%1$s: %2$s)</string>
+
+    <!-- Saved Layouts Screen -->
+    <string name="saved_eyebrow">MY ROOM LAYOUT</string>
+    <string name="saved_title">저장된 원룸 도면</string>
+    <string name="saved_count_badge">총 %1$d개 가구</string>
+    <string name="saved_subtitle">배치된 가구 위치와 새로 검증한 가구를 평면도에서 확인하세요.</string>
+    <string name="saved_legend_new">새로 추가된 가구</string>
+    <string name="saved_legend_existing">기존 배치 가구</string>
+    <string name="saved_door_label">현관</string>
+    <string name="saved_empty_plan">저장된 가구가 없습니다.\n홈 탭에서 가구를 추가해보세요!</string>
+    <string name="saved_drag_hint">도면 위 가구를 드래그해서 위치를 조정할 수 있어요</string>
+    <string name="saved_list_title">배치된 가구 목록</string>
+    <string name="saved_list_empty">배치된 가구가 없습니다.</string>
+    <string name="saved_badge_new">NEW</string>
+    <string name="saved_badge_existing">기존</string>
+    <string name="saved_item_dims">가로 %1$s × 깊이 %2$s × 높이 %3$s</string>
+    <string name="saved_btn_reverify">AR 재검증</string>
+    <string name="saved_desc_share">공유하기</string>
+    <string name="saved_desc_delete_all">전체 삭제</string>
+    <string name="saved_desc_delete">삭제</string>
+    <string name="saved_toast_no_share">공유할 가구 배치 정보가 없습니다.</string>
+    <string name="saved_toast_cleared">모든 가구 배치가 초기화되었습니다.</string>
+    <string name="saved_toast_saved_gallery">배치 리포트가 갤러리(Pictures/RoomFitAR)에 저장되었습니다.</string>
+    <string name="saved_toast_share_fail">이미지 공유 중 오류가 발생했습니다.</string>
+    <string name="saved_share_subject">RoomFit AR 배치 리포트</string>
+    <string name="saved_share_text">RoomFit AR로 검증한 내 방 가구 배치 리포트입니다.</string>
+    <string name="saved_share_chooser">배치 리포트 공유하기</string>
+
+    <!-- Report Card -->
+    <string name="report_title">가구 배치 분석 리포트</string>
+    <string name="report_status_comfortable">동선 쾌적 (통행 원활)</string>
+    <string name="report_status_moderate">적정 배치 (Clearance 60cm 확보)</string>
+    <string name="report_status_tight">공간 협소 (문열림/동선 간섭 주의)</string>
+    <string name="report_occupancy_label">원룸 면적 점유율 (12㎡ 기준)</string>
+    <string name="report_area_label">총 점유 면적</string>
+    <string name="report_volume_label">총 체적 (부피)</string>
+
+    <!-- SCR-003: Settings Screen -->
+    <string name="settings_back_desc">뒤로가기</string>
+    <string name="settings_banner_sub">나에게 편한 방식으로 설정하세요</string>
+    <string name="settings_section_general">일반</string>
+    <string name="settings_language">언어</string>
+    <string name="settings_unit">측정 단위</string>
+    <string name="settings_section_ar">AR 경험</string>
+    <string name="settings_vibration">진동 피드백</string>
+    <string name="settings_vibration_sub">충돌 감지 및 배치 완료 시 진동</string>
+    <string name="settings_hq_ar">고화질 AR</string>
+    <string name="settings_hq_ar_sub_off">안정적인 성능 · 배터리 절약</string>
+    <string name="settings_hq_ar_sub_on">고해상도 렌더링 · 정밀 트래킹</string>
+    <string name="settings_section_privacy">개인정보 및 앱 정보</string>
+    <string name="settings_local_data">로컬 데이터 보호</string>
+    <string name="settings_local_data_sub">모든 배치 정보는 이 기기에만 저장돼요</string>
+    <string name="settings_safe_badge">안전</string>
+    <string name="settings_app_info">앱 정보</string>
+    <string name="settings_version">버전 1.0.0</string>
+    <string name="settings_footer_privacy">RoomFit AR은 카메라 영상을 서버에 전송하거나 저장하지 않습니다.</string>
+
+    <!-- SCR-004: Language Bottom Sheet -->
+    <string name="lang_sheet_eyebrow">LANGUAGE</string>
+    <string name="lang_sheet_title">언어를 선택하세요</string>
+    <string name="lang_sheet_close">닫기</string>
+    <string name="lang_sheet_selected">선택됨</string>
 </resources>

@@ -1,0 +1,111 @@
+<resources>
+    <string name="app_name">RoomFit AR</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- SCR-001: Home Screen -->
+    <string name="home_headline_prefix">"Place it in "</string>
+    <string name="home_headline_highlight">your room first.</string>
+    <string name="home_subtitle">Enter furniture dimensions to preview true-to-scale AR fit and walkway clearance.</string>
+    <string name="home_reset_desc">Reset</string>
+    <string name="home_step_1">STEP 1</string>
+    <string name="home_est_time">~30 sec</string>
+    <string name="home_card_title">Enter furniture info</string>
+    <string name="home_label_name">Furniture Name</string>
+    <string name="home_hint_name">e.g. Desk, Drawer</string>
+    <string name="home_label_type">Category</string>
+    <string name="home_type_new">New Item</string>
+    <string name="home_type_existing">Existing Item</string>
+    <string name="home_label_width">Width W</string>
+    <string name="home_label_depth">Depth D</string>
+    <string name="home_label_height">Height H</string>
+    <string name="home_import_clipboard_title">Import size from listing</string>
+    <string name="home_import_clipboard_sub">Auto-extract dimensions from copied text</string>
+    <string name="home_presets_title">Popular Furniture</string>
+    <string name="home_presets_more">See all</string>
+    <string name="home_presets_sheet_title">Furniture Presets</string>
+    <string name="home_presets_sheet_sub">Tap once to fill standard dimensions</string>
+    <string name="home_cta_ar">Check Space in AR</string>
+    <string name="home_privacy_note">Dimensions are stored safely on your device only</string>
+
+    <!-- Presets -->
+    <string name="preset_desk">Desk</string>
+    <string name="preset_drawer">3-Tier Drawer</string>
+    <string name="preset_fridge">Mini Fridge</string>
+    <string name="preset_bed">Single Bed</string>
+    <string name="preset_wardrobe">Wardrobe</string>
+    <string name="preset_table">2-Seat Table</string>
+
+    <!-- Home Toasts & Validation -->
+    <string name="toast_parse_success">Dimensions extracted automatically!</string>
+    <string name="toast_parse_fail">Could not find valid dimension format.</string>
+    <string name="toast_clipboard_empty">Clipboard is empty.</string>
+    <string name="toast_name_required">Please enter a furniture name.</string>
+    <string name="toast_invalid_dimensions">Dimensions must be between 10cm and 300cm.</string>
+    <string name="toast_ar_bridge_ready">AR Bridge ready (%1$s: %2$s)</string>
+
+    <!-- Saved Layouts Screen -->
+    <string name="saved_eyebrow">MY ROOM LAYOUT</string>
+    <string name="saved_title">Saved Room Layout</string>
+    <string name="saved_count_badge">%1$d items</string>
+    <string name="saved_subtitle">Review placed furniture and newly verified items on your floor plan.</string>
+    <string name="saved_legend_new">New furniture</string>
+    <string name="saved_legend_existing">Existing furniture</string>
+    <string name="saved_door_label">Door</string>
+    <string name="saved_empty_plan">No saved furniture yet.\nAdd one from the Home tab!</string>
+    <string name="saved_drag_hint">Drag furniture blocks to adjust positions on the plan</string>
+    <string name="saved_list_title">Placed Furniture List</string>
+    <string name="saved_list_empty">No furniture placed yet.</string>
+    <string name="saved_badge_new">NEW</string>
+    <string name="saved_badge_existing">EXISTING</string>
+    <string name="saved_item_dims">W %1$s × D %2$s × H %3$s</string>
+    <string name="saved_btn_reverify">AR Verify</string>
+    <string name="saved_desc_share">Share</string>
+    <string name="saved_desc_delete_all">Clear all</string>
+    <string name="saved_desc_delete">Delete</string>
+    <string name="saved_toast_no_share">No saved layout to share.</string>
+    <string name="saved_toast_cleared">All saved layouts cleared.</string>
+    <string name="saved_toast_saved_gallery">Report saved to Pictures/RoomFitAR.</string>
+    <string name="saved_toast_share_fail">Failed to share layout image.</string>
+    <string name="saved_share_subject">RoomFit AR Layout Report</string>
+    <string name="saved_share_text">My studio furniture layout verified with RoomFit AR.</string>
+    <string name="saved_share_chooser">Share Layout Report</string>
+
+    <!-- Report Card -->
+    <string name="report_title">Layout Analysis Report</string>
+    <string name="report_status_comfortable">Comfortable Flow</string>
+    <string name="report_status_moderate">Balanced (60cm Clearance)</string>
+    <string name="report_status_tight">Tight Space (Check Doors)</string>
+    <string name="report_occupancy_label">Studio Area Usage (12㎡ base)</string>
+    <string name="report_area_label">Total Footprint</string>
+    <string name="report_volume_label">Total Volume</string>
+
+    <!-- SCR-003: Settings Screen -->
+    <string name="settings_back_desc">Back</string>
+    <string name="settings_banner_sub">Customize your RoomFit experience</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_unit">Measurement Unit</string>
+    <string name="settings_section_ar">AR Experience</string>
+    <string name="settings_vibration">Haptic Feedback</string>
+    <string name="settings_vibration_sub">Vibrate on collision or placement</string>
+    <string name="settings_hq_ar">High-Quality AR</string>
+    <string name="settings_hq_ar_sub_off">Balanced performance · Battery saver</string>
+    <string name="settings_hq_ar_sub_on">High-res rendering · Precision tracking</string>
+    <string name="settings_section_privacy">Privacy &amp; App Info</string>
+    <string name="settings_local_data">Local Data Protection</string>
+    <string name="settings_local_data_sub">All layout data stays on this device only</string>
+    <string name="settings_safe_badge">Safe</string>
+    <string name="settings_app_info">App Info</string>
+    <string name="settings_version">Version 1.0.0</string>
+    <string name="settings_footer_privacy">RoomFit AR never uploads or stores camera video on external servers.</string>
+
+    <!-- SCR-004: Language Bottom Sheet -->
+    <string name="lang_sheet_eyebrow">LANGUAGE</string>
+    <string name="lang_sheet_title">Select Language</string>
+    <string name="lang_sheet_close">Close</string>
+    <string name="lang_sheet_selected">Selected</string>
+</resources>

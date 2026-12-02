@@ -1,36 +1,52 @@
 package com.example.myapplication.ui
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.myapplication.R
 import com.example.myapplication.model.FurnitureEntity
-import com.example.myapplication.ui.theme.*
+import com.example.myapplication.model.LayoutMetrics
+import com.example.myapplication.model.RoomOccupancyLevel
+import com.example.myapplication.ui.theme.BorderLight
+import com.example.myapplication.ui.theme.CardGrayBg
+import com.example.myapplication.ui.theme.DangerRed
+import com.example.myapplication.ui.theme.GreenAccent
+import com.example.myapplication.ui.theme.PurplePrimary
+import com.example.myapplication.ui.theme.TextDark
+import com.example.myapplication.ui.theme.TextMuted
+import java.util.Locale
 
 @Composable
 fun FurnitureReportCard(furnitureList: List<FurnitureEntity>) {
-    val roomAreaM2 = 12.0f
-    val totalFurnitureAreaM2 = furnitureList.sumOf {
-        (it.widthCm / 100.0) * (it.depthCm / 100.0)
-    }.toFloat()
+    val metrics = LayoutMetrics.calculate(furnitureList)
 
-    val totalVolumeM3 = furnitureList.sumOf {
-        (it.widthCm / 100.0) * (it.depthCm / 100.0) * (it.heightCm / 100.0)
-    }.toFloat()
-
-    val occupancyRate = ((totalFurnitureAreaM2 / roomAreaM2) * 100).coerceAtMost(100f)
-
-    val (statusText, statusColor) = when {
-        occupancyRate <= 30f -> "동선 쾌적 (통행 원활)" to Color(0xFF2E7D32)
-        occupancyRate <= 50f -> "적정 배치 (Clearance 60cm 확보)" to PurplePrimary
-        else -> "공간 협소 (문열림/동선 간섭 주의)" to Color(0xFFE74C3C)
+    val (statusText, statusColor) = when (metrics.level) {
+        RoomOccupancyLevel.COMFORTABLE -> stringResource(R.string.report_status_comfortable) to GreenAccent
+        RoomOccupancyLevel.MODERATE -> stringResource(R.string.report_status_moderate) to PurplePrimary
+        RoomOccupancyLevel.TIGHT -> stringResource(R.string.report_status_tight) to DangerRed
     }
 
     Card(
@@ -38,7 +54,7 @@ fun FurnitureReportCard(furnitureList: List<FurnitureEntity>) {
         colors = CardDefaults.cardColors(containerColor = CardGrayBg),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp)
+            .padding(vertical = 10.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -46,13 +62,32 @@ fun FurnitureReportCard(furnitureList: List<FurnitureEntity>) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("📊 가구 배치 분석 리포트", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = AppIcons.BarChart,
+                        contentDescription = null,
+                        tint = PurplePrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.report_title),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = statusColor.copy(alpha = 0.15f)
+                    color = statusColor.copy(alpha = 0.14f),
+                    modifier = Modifier.widthIn(max = 175.dp)
                 ) {
                     Text(
-                        statusText,
+                        text = statusText,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = statusColor,
@@ -68,12 +103,21 @@ fun FurnitureReportCard(furnitureList: List<FurnitureEntity>) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("원룸 면적 점유율", fontSize = 12.sp, color = TextMuted)
-                    Text("${String.format("%.1f", occupancyRate)}% / 100%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    Text(
+                        text = stringResource(R.string.report_occupancy_label),
+                        fontSize = 12.sp,
+                        color = TextMuted
+                    )
+                    Text(
+                        text = "${String.format(Locale.US, "%.1f", metrics.occupancyRatePercent)}% / 100%",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark
+                    )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 LinearProgressIndicator(
-                    progress = (occupancyRate / 100f).coerceIn(0f, 1f),
+                    progress = { (metrics.occupancyRatePercent / 100f).coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)
@@ -98,9 +142,18 @@ fun FurnitureReportCard(furnitureList: List<FurnitureEntity>) {
                         modifier = Modifier.padding(10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("총 점유 면적", fontSize = 11.sp, color = TextMuted)
+                        Text(
+                            text = stringResource(R.string.report_area_label),
+                            fontSize = 11.sp,
+                            color = TextMuted
+                        )
                         Spacer(modifier = Modifier.height(2.dp))
-                        Text("${String.format("%.2f", totalFurnitureAreaM2)} ㎡", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Text(
+                            text = "${String.format(Locale.US, "%.2f", metrics.totalAreaM2)} ㎡",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextDark
+                        )
                     }
                 }
                 Surface(
@@ -112,9 +165,18 @@ fun FurnitureReportCard(furnitureList: List<FurnitureEntity>) {
                         modifier = Modifier.padding(10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("총 체적 (부피)", fontSize = 11.sp, color = TextMuted)
+                        Text(
+                            text = stringResource(R.string.report_volume_label),
+                            fontSize = 11.sp,
+                            color = TextMuted
+                        )
                         Spacer(modifier = Modifier.height(2.dp))
-                        Text("${String.format("%.2f", totalVolumeM3)} ㎥", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Text(
+                            text = "${String.format(Locale.US, "%.2f", metrics.totalVolumeM3)} ㎥",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextDark
+                        )
                     }
                 }
             }
