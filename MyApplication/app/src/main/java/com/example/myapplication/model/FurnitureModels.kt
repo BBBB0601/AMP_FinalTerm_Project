@@ -7,7 +7,8 @@ data class FurnitureConfig(
     val widthCm: Float,
     val depthCm: Float,
     val heightCm: Float,
-    val isNew: Boolean = true
+    val isNew: Boolean = true,
+    val modelPath: String? = null
 ) {
     val widthM: Float get() = widthCm / 100f
     val depthM: Float get() = depthCm / 100f
@@ -20,6 +21,9 @@ data class FurnitureConfig(
             put("depth", depthM.toDouble())
             put("height", heightM.toDouble())
             put("unit", "meter")
+            if (!modelPath.isNullOrBlank()) {
+                put("modelPath", modelPath)
+            }
         }.toString()
     }
 }

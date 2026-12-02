@@ -1,6 +1,10 @@
 package com.example.myapplication.ui
 
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,8 +29,11 @@ import com.example.myapplication.model.AppDatabase
 import com.example.myapplication.model.FurnitureConfig
 import com.example.myapplication.model.FurnitureEntity
 import com.example.myapplication.model.PRESETS
+import com.example.myapplication.network.HuggingFaceTrellisClient
+import com.example.myapplication.network.ImageTo3DService
 import com.example.myapplication.ui.theme.*
 import com.example.myapplication.util.DimensionsParser
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,6 +48,120 @@ fun HomeScreenUI(onNavigateToAR: (FurnitureConfig) -> Unit) {
     var widthText by remember { mutableStateOf("120") }
     var depthText by remember { mutableStateOf("60") }
     var heightText by remember { mutableStateOf("75") }
+
+    // [SFR-008] 사진 -> 3D(.glb) 변환 상태 및 서비스
+    val imageTo3DService: ImageTo3DService = remember { HuggingFaceTrellisClient() }
+    var flowState by remember { mutableStateOf<ImageTo3DFlowState>(ImageTo3DFlowState.Idle) }
+    var activeGenerationJob by remember { mutableStateOf<Job?>(null) }
+    var pendingTargetConfig by remember { mutableStateOf<FurnitureConfig?>(null) }
+
+    fun validateAndBuildConfig(): FurnitureConfig? {
+        val w = widthText.toFloatOrNull() ?: 0f
+        val d = depthText.toFloatOrNull() ?: 0f
+        val h = heightText.toFloatOrNull() ?: 0f
+        return if (w in 10f..300f && d in 10f..300f && h in 10f..300f) {
+            FurnitureConfig(
+                name = name.ifBlank { "가구" },
+                widthCm = w,
+                depthCm = d,
+                heightCm = h
+            )
+        } else {
+            Toast.makeText(context, "치수는 10cm ~ 300cm 범위 내로 입력해주세요.", Toast.LENGTH_SHORT).show()
+            null
+        }
+    }
+
+    fun startImageTo3DGeneration(uri: Uri, targetConfig: FurnitureConfig) {
+        activeGenerationJob?.cancel()
+        flowState = ImageTo3DFlowState.Generating(
+            selectedImageUri = uri,
+            targetConfig = targetConfig,
+            progressMessage = "서버에 사진을 업로드할 준비를 하고 있어요..."
+        )
+        activeGenerationJob = coroutineScope.launch {
+            val result = imageTo3DService.generateGlbFromImage(
+                context = context,
+                imageUri = uri,
+                onProgress = { msg ->
+                    flowState = ImageTo3DFlowState.Generating(
+                        selectedImageUri = uri,
+                        targetConfig = targetConfig,
+                        progressMessage = msg
+                    )
+                }
+            )
+            flowState = result.fold(
+                onSuccess = { generated ->
+                    ImageTo3DFlowState.PreviewConfirm(
+                        selectedImageUri = uri,
+                        targetConfig = targetConfig,
+                        result = generated
+                    )
+                },
+                onFailure = { error ->
+                    ImageTo3DFlowState.Failed(
+                        selectedImageUri = uri,
+                        targetConfig = targetConfig,
+                        errorMessage = error.message ?: "알 수 없는 네트워크 오류가 발생했습니다."
+                    )
+                }
+            )
+        }
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        val config = pendingTargetConfig
+        if (uri != null && config != null) {
+            startImageTo3DGeneration(uri, config)
+        }
+    }
+
+    fun launchWithSave(config: FurnitureConfig) {
+        coroutineScope.launch {
+            db.furnitureDao().insertFurniture(
+                FurnitureEntity(
+                    name = config.name,
+                    widthCm = config.widthCm,
+                    depthCm = config.depthCm,
+                    heightCm = config.heightCm,
+                    xOffsetDp = (20..150).random().toFloat(),
+                    yOffsetDp = (20..200).random().toFloat(),
+                    isNew = true
+                )
+            )
+        }
+        onNavigateToAR(config)
+    }
+
+    ImageTo3DFlowDialog(
+        state = flowState,
+        onDismiss = {
+            activeGenerationJob?.cancel()
+            activeGenerationJob = null
+            flowState = ImageTo3DFlowState.Idle
+        },
+        onRetry = { uri, targetConfig -> startImageTo3DGeneration(uri, targetConfig) },
+        onRepickPhoto = { targetConfig ->
+            activeGenerationJob?.cancel()
+            activeGenerationJob = null
+            pendingTargetConfig = targetConfig
+            flowState = ImageTo3DFlowState.Idle
+            photoPickerLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        },
+        onFallbackToBox = { fallbackConfig ->
+            flowState = ImageTo3DFlowState.Idle
+            launchWithSave(fallbackConfig)
+        },
+        onConfirmAndLaunchAR = { confirmedConfig ->
+            flowState = ImageTo3DFlowState.Idle
+            launchWithSave(confirmedConfig)
+        }
+    )
 
     Column(
         modifier = Modifier
@@ -287,42 +408,44 @@ fun HomeScreenUI(onNavigateToAR: (FurnitureConfig) -> Unit) {
 
         Button(
             onClick = {
-                val w = widthText.toFloatOrNull() ?: 0f
-                val d = depthText.toFloatOrNull() ?: 0f
-                val h = heightText.toFloatOrNull() ?: 0f
-
-                if (w in 10f..300f && d in 10f..300f && h in 10f..300f) {
-                    val config = FurnitureConfig(name = name, widthCm = w, depthCm = d, heightCm = h)
-
-                    // Room DB에 동기화 저장
-                    coroutineScope.launch {
-                        db.furnitureDao().insertFurniture(
-                            FurnitureEntity(
-                                name = name,
-                                widthCm = w,
-                                depthCm = d,
-                                heightCm = h,
-                                xOffsetDp = (20..150).random().toFloat(),
-                                yOffsetDp = (20..200).random().toFloat(),
-                                isNew = true
-                            )
-                        )
-                    }
-
-                    onNavigateToAR(config)
-                } else {
-                    Toast.makeText(context, "치수는 10cm ~ 300cm 범위 내로 입력해주세요.", Toast.LENGTH_SHORT).show()
-                }
+                val config = validateAndBuildConfig() ?: return@Button
+                launchWithSave(config)
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
+                .height(52.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("📷 ", fontSize = 16.sp)
-                Text("AR로 공간 확인하기", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("📦 ", fontSize = 16.sp)
+                Text("기본 3D 박스로 AR 확인하기", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        OutlinedButton(
+            onClick = {
+                val config = validateAndBuildConfig() ?: return@OutlinedButton
+                pendingTargetConfig = config
+                photoPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = PurpleLightBg,
+                contentColor = PurplePrimary
+            ),
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, PurplePrimary)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🪑 ", fontSize = 16.sp)
+                Text("사진으로 3D 모델 생성 후 AR 확인하기 (AI)", fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
 

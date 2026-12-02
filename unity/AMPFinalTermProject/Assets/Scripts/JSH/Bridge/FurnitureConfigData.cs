@@ -19,6 +19,9 @@ namespace RoomFitAR.Bridge
         public float depth = 0.60f;
         public float height = 0.75f;
         public string unit = ExpectedUnit;
+        public string modelPath = string.Empty;
+
+        public bool HasModelPath => !string.IsNullOrWhiteSpace(modelPath);
 
         /// <summary>
         /// Unity 월드 좌표계(1 unit = 1 meter) 기준 크기 벡터 반환 (X: 가로 폭, Y: 높이, Z: 깊이).

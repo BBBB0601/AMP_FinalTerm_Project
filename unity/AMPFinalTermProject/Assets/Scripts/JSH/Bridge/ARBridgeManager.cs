@@ -140,7 +140,8 @@ namespace RoomFitAR.Bridge
                 }
 
                 LatestFurnitureConfig = config;
-                Debug.Log($"[ARBridgeManager] 가구 데이터 수신 완료: {config.name} ({config.width:F2}m x {config.depth:F2}m x {config.height:F2}m)");
+                string modelInfo = config.HasModelPath ? $" | modelPath: {config.modelPath}" : " | mode: ProceduralBox";
+                Debug.Log($"[ARBridgeManager] 가구 데이터 수신 완료: {config.name} ({config.width:F2}m x {config.depth:F2}m x {config.height:F2}m){modelInfo}");
 
                 FurnitureDataReceived?.Invoke(config);
                 onFurnitureConfigReceived?.Invoke(config);
@@ -379,6 +380,31 @@ namespace RoomFitAR.Bridge
 #endif
         }
 
+        /// <summary>
+        /// [SFR-008] 런타임 GLB 모델 로드 완료/실패 상태를 Android 네이티브 호스트에 알린다.
+        /// Android: RoomFitARActivity.OnModelLoadStatusChanged(boolean success, String message)
+        /// </summary>
+        public void ReportModelLoadStatus(bool success, string message)
+        {
+            string safeMessage = message ?? string.Empty;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (AndroidJavaClass unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (AndroidJavaObject currentActivity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity"))
+                {
+                    currentActivity?.Call("OnModelLoadStatusChanged", success, safeMessage);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[ARBridgeManager] 모델 로드 상태 JNI 콜백 실패: {ex.Message} | success={success}, msg={safeMessage}");
+            }
+#else
+            Debug.Log($"[ARBridgeManager -> Android Mock JNI] OnModelLoadStatusChanged | success={success}, message={safeMessage}");
+#endif
+        }
+
         #endregion
 
         #region Editor Context Menu & Utility
@@ -387,6 +413,36 @@ namespace RoomFitAR.Bridge
         public void TestSendSampleFurnitureJson()
         {
             OnReceiveFurnitureData(testFurnitureJson);
+        }
+
+        [ContextMenu("Test: Send Sample StandingDesk GLB JSON")]
+        public void TestSendSampleStandingDeskGlbJson()
+        {
+            FurnitureConfigData sample = new FurnitureConfigData
+            {
+                name = "스탠딩 데스크",
+                width = 1.20f,
+                depth = 0.60f,
+                height = 0.75f,
+                unit = FurnitureConfigData.ExpectedUnit,
+                modelPath = @"C:\Users\jin16\Desktop\Obsidian\UnivStudy\Class\AdvancedMobileProgramming\src\TestModel\test_StandingDesk.glb"
+            };
+            OnReceiveFurnitureData(JsonUtility.ToJson(sample));
+        }
+
+        [ContextMenu("Test: Send Sample SheenChair GLB JSON")]
+        public void TestSendSampleSheenChairGlbJson()
+        {
+            FurnitureConfigData sample = new FurnitureConfigData
+            {
+                name = "테스트 의자",
+                width = 0.65f,
+                depth = 0.65f,
+                height = 0.85f,
+                unit = FurnitureConfigData.ExpectedUnit,
+                modelPath = @"C:\Users\jin16\Desktop\Obsidian\UnivStudy\Class\AdvancedMobileProgramming\src\TestModel\test_SheenChair.glb"
+            };
+            OnReceiveFurnitureData(JsonUtility.ToJson(sample));
         }
 
         [ContextMenu("Test: Report Wall Collision (True)")]
