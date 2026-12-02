@@ -1,6 +1,11 @@
 package com.example.myapplication.model
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -9,9 +14,21 @@ interface FurnitureDao {
     @Query("SELECT * FROM furniture_table ORDER BY createdAt DESC")
     fun getAllFurniture(): Flow<List<FurnitureEntity>>
 
+    // 1회성 목록 조회 (배치 위치 계산 및 테스트용)
+    @Query("SELECT * FROM furniture_table ORDER BY createdAt DESC")
+    suspend fun getAllFurnitureOnce(): List<FurnitureEntity>
+
     // 가구 데이터 추가
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFurniture(furniture: FurnitureEntity)
+
+    // 가구 메타데이터/배치 위치 수정
+    @Update
+    suspend fun updateFurniture(furniture: FurnitureEntity)
+
+    // 특정 가구 좌표 업데이트
+    @Query("UPDATE furniture_table SET xOffsetDp = :xOffsetDp, yOffsetDp = :yOffsetDp WHERE id = :id")
+    suspend fun updatePosition(id: Int, xOffsetDp: Float, yOffsetDp: Float)
 
     // 특정 가구 삭제
     @Delete

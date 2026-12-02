@@ -1,46 +1,141 @@
 package com.example.myapplication.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.myapplication.R
+import com.example.myapplication.model.ALL_PRESETS
 import com.example.myapplication.model.AppDatabase
 import com.example.myapplication.model.FurnitureConfig
 import com.example.myapplication.model.FurnitureEntity
+import com.example.myapplication.model.FurniturePreset
+import com.example.myapplication.model.LayoutPlacementHelper
+import com.example.myapplication.model.MeasurementUnit
 import com.example.myapplication.model.PRESETS
-import com.example.myapplication.ui.theme.*
+import com.example.myapplication.ui.theme.BorderLight
+import com.example.myapplication.ui.theme.CardGrayBg
+import com.example.myapplication.ui.theme.PurpleLightBg
+import com.example.myapplication.ui.theme.PurplePrimary
+import com.example.myapplication.ui.theme.TextDark
+import com.example.myapplication.ui.theme.TextMuted
 import com.example.myapplication.util.DimensionsParser
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+data class HomeFormState(
+    val name: String = "책상",
+    val widthText: String = "120",
+    val depthText: String = "60",
+    val heightText: String = "75",
+    val isNew: Boolean = true,
+    val lastUnit: MeasurementUnit = MeasurementUnit.CM
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreenUI(onNavigateToAR: (FurnitureConfig) -> Unit) {
+fun HomeScreenUI(
+    formState: HomeFormState = HomeFormState(),
+    onFormStateChange: (HomeFormState) -> Unit = {},
+    unit: MeasurementUnit = MeasurementUnit.CM,
+    onNavigateToAR: (FurnitureConfig) -> Unit
+) {
     val context = LocalContext.current
+    val activeConfig = LocalConfiguration.current
     val clipboardManager = LocalClipboardManager.current
     val coroutineScope = rememberCoroutineScope()
-    val db = remember { AppDatabase.getDatabase(context) }
+    val db = remember { AppDatabase.getDatabase(context.applicationContext) }
 
-    var name by remember { mutableStateOf("책상") }
-    var widthText by remember { mutableStateOf("120") }
-    var depthText by remember { mutableStateOf("60") }
-    var heightText by remember { mutableStateOf("75") }
+    var showPresetsBottomSheet by remember { mutableStateOf(false) }
+
+    // 설정에서 단위(cm <-> inch)가 변경되면 현재 입력된 수치도 자동 환산
+    LaunchedEffect(unit) {
+        if (formState.lastUnit != unit) {
+            val wCm = formState.widthText.toFloatOrNull()?.let {
+                MeasurementUnit.displayToCm(it, formState.lastUnit)
+            }
+            val dCm = formState.depthText.toFloatOrNull()?.let {
+                MeasurementUnit.displayToCm(it, formState.lastUnit)
+            }
+            val hCm = formState.heightText.toFloatOrNull()?.let {
+                MeasurementUnit.displayToCm(it, formState.lastUnit)
+            }
+            onFormStateChange(
+                formState.copy(
+                    widthText = wCm?.let { MeasurementUnit.formatValue(it, unit) } ?: formState.widthText,
+                    depthText = dCm?.let { MeasurementUnit.formatValue(it, unit) } ?: formState.depthText,
+                    heightText = hCm?.let { MeasurementUnit.formatValue(it, unit) } ?: formState.heightText,
+                    lastUnit = unit
+                )
+            )
+        }
+    }
+
+    val applyPreset: (FurniturePreset) -> Unit = { preset ->
+        val localizedPresetName = context.getString(preset.nameResId)
+        onFormStateChange(
+            formState.copy(
+                name = localizedPresetName,
+                widthText = MeasurementUnit.formatValue(preset.w, unit),
+                depthText = MeasurementUnit.formatValue(preset.d, unit),
+                heightText = MeasurementUnit.formatValue(preset.h, unit),
+                lastUnit = unit
+            )
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -49,8 +144,9 @@ fun HomeScreenUI(onNavigateToAR: (FurnitureConfig) -> Unit) {
             .padding(horizontal = 20.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
+        // 상단 로고 & 초기화 헤더 (SCR-001)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -60,65 +156,143 @@ fun HomeScreenUI(onNavigateToAR: (FurnitureConfig) -> Unit) {
                 Box(
                     modifier = Modifier
                         .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(9.dp))
                         .background(PurplePrimary),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("📦", fontSize = 16.sp)
+                    Icon(
+                        imageVector = AppIcons.Cube,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("RoomFit AR", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Text(
+                    text = stringResource(R.string.app_name),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextDark
+                )
             }
             IconButton(onClick = {
-                name = "책상"
-                widthText = "120"
-                depthText = "60"
-                heightText = "75"
+                val defaultPreset = PRESETS.first()
+                applyPreset(defaultPreset)
             }) {
-                Icon(Icons.Default.Refresh, contentDescription = "초기화", tint = TextMuted)
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = stringResource(R.string.home_reset_desc),
+                    tint = TextMuted
+                )
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        Row {
-            Text("내 방에 ", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TextDark)
-            Text("미리 놓아보세요.", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = PurplePrimary)
+        // 히어로 타이틀 (SCR-001)
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.home_headline_prefix),
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextDark
+            )
+            Text(
+                text = stringResource(R.string.home_headline_highlight),
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+                color = PurplePrimary
+            )
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
-            "가구 치수만 입력하면 실제 크기로 배치하고 동선까지 확인할 수 있어요.",
-            fontSize = 13.sp,
+            text = stringResource(R.string.home_subtitle),
+            fontSize = 12.5.sp,
             color = TextMuted,
-            lineHeight = 18.sp
+            lineHeight = 17.sp
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
+        // STEP 1 카드 (SCR-001 #1, #2)
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = CardGrayBg),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(14.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("STEP 1", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PurplePrimary)
-                    Text("⏱ 약 30초", fontSize = 11.sp, color = TextMuted)
+                    Text(
+                        text = stringResource(R.string.home_step_1),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = PurplePrimary
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = AppIcons.Clock,
+                            contentDescription = null,
+                            tint = TextMuted,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = stringResource(R.string.home_est_time),
+                            fontSize = 11.sp,
+                            color = TextMuted
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.home_card_title),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextDark
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // 가구 이름 + 신규/기존 구분 칩
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_label_name),
+                        fontSize = 12.sp,
+                        color = TextMuted
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FurnitureTypeChip(
+                            label = stringResource(R.string.home_type_new),
+                            selected = formState.isNew,
+                            onClick = { onFormStateChange(formState.copy(isNew = true)) }
+                        )
+                        FurnitureTypeChip(
+                            label = stringResource(R.string.home_type_existing),
+                            selected = !formState.isNew,
+                            onClick = { onFormStateChange(formState.copy(isNew = false)) }
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("가구 정보를 알려주세요", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text("가구 이름", fontSize = 12.sp, color = TextMuted)
-                Spacer(modifier = Modifier.height(4.dp))
                 OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
+                    value = formState.name,
+                    onValueChange = { onFormStateChange(formState.copy(name = it)) },
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.home_hint_name),
+                            fontSize = 13.sp,
+                            color = TextMuted
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -130,199 +304,301 @@ fun HomeScreenUI(onNavigateToAR: (FurnitureConfig) -> Unit) {
                     singleLine = true
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
+                // W x D x H 숫자 입력
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("가로 W", fontSize = 12.sp, color = TextMuted)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = widthText,
-                            onValueChange = { widthText = it },
-                            suffix = { Text("cm", fontSize = 12.sp, color = TextMuted) },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color.White,
-                                unfocusedContainerColor = Color.White,
-                                focusedBorderColor = PurplePrimary,
-                                unfocusedBorderColor = BorderLight
-                            ),
-                            singleLine = true
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("깊이 D", fontSize = 12.sp, color = TextMuted)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = depthText,
-                            onValueChange = { depthText = it },
-                            suffix = { Text("cm", fontSize = 12.sp, color = TextMuted) },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color.White,
-                                unfocusedContainerColor = Color.White,
-                                focusedBorderColor = PurplePrimary,
-                                unfocusedBorderColor = BorderLight
-                            ),
-                            singleLine = true
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("높이 H", fontSize = 12.sp, color = TextMuted)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = heightText,
-                            onValueChange = { heightText = it },
-                            suffix = { Text("cm", fontSize = 12.sp, color = TextMuted) },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color.White,
-                                unfocusedContainerColor = Color.White,
-                                focusedBorderColor = PurplePrimary,
-                                unfocusedBorderColor = BorderLight
-                            ),
-                            singleLine = true
-                        )
-                    }
+                    DimensionInputField(
+                        modifier = Modifier.weight(1f),
+                        label = stringResource(R.string.home_label_width),
+                        value = formState.widthText,
+                        unitLabel = unit.label,
+                        onValueChange = { onFormStateChange(formState.copy(widthText = it)) }
+                    )
+                    DimensionInputField(
+                        modifier = Modifier.weight(1f),
+                        label = stringResource(R.string.home_label_depth),
+                        value = formState.depthText,
+                        unitLabel = unit.label,
+                        onValueChange = { onFormStateChange(formState.copy(depthText = it)) }
+                    )
+                    DimensionInputField(
+                        modifier = Modifier.weight(1f),
+                        label = stringResource(R.string.home_label_height),
+                        value = formState.heightText,
+                        unitLabel = unit.label,
+                        onValueChange = { onFormStateChange(formState.copy(heightText = it)) }
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
+                // 거래 글에서 치수 가져오기 (SCR-001 #2)
                 Surface(
                     onClick = {
                         val clipData = clipboardManager.getText()?.text
                         if (!clipData.isNullOrBlank()) {
                             val parsed = DimensionsParser.parseText(clipData)
                             if (parsed != null) {
-                                widthText = parsed.width.toInt().toString()
-                                depthText = parsed.depth.toInt().toString()
-                                heightText = parsed.height.toInt().toString()
-                                Toast.makeText(context, "치수를 자동으로 추출했습니다!", Toast.LENGTH_SHORT).show()
+                                onFormStateChange(
+                                    formState.copy(
+                                        widthText = MeasurementUnit.formatValue(parsed.width, unit),
+                                        depthText = MeasurementUnit.formatValue(parsed.depth, unit),
+                                        heightText = MeasurementUnit.formatValue(parsed.height, unit),
+                                        lastUnit = unit
+                                    )
+                                )
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.toast_parse_success),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             } else {
-                                Toast.makeText(context, "치수 형식을 찾을 수 없습니다.", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.toast_parse_fail),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         } else {
-                            Toast.makeText(context, "클립보드가 비어있습니다.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.toast_clipboard_empty),
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     },
                     shape = RoundedCornerShape(12.dp),
                     color = Color.White,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderLight),
+                    border = BorderStroke(1.dp, BorderLight),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("📋", fontSize = 16.sp)
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(PurpleLightBg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = AppIcons.Clipboard,
+                                contentDescription = null,
+                                tint = PurplePrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("거래 글에서 치수 가져오기", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                            Text("복사한 글에서 숫자를 자동으로 찾아드려요", fontSize = 11.sp, color = TextMuted)
+                            Text(
+                                text = stringResource(R.string.home_import_clipboard_title),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark
+                            )
+                            Text(
+                                text = stringResource(R.string.home_import_clipboard_sub),
+                                fontSize = 11.sp,
+                                color = TextMuted
+                            )
                         }
-                        Text(">", fontSize = 14.sp, color = TextMuted)
+                        Icon(
+                            imageVector = AppIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = TextMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
+        // 자주 찾는 가구 헤더 + 전체 보기 바텀시트 트리거 (SCR-001 #3 + SFR-001)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("자주 찾는 가구", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
-            Text("탭하면 바로 입력돼요", fontSize = 11.sp, color = TextMuted)
+            Text(
+                text = stringResource(R.string.home_presets_title),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextDark
+            )
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { showPresetsBottomSheet = true }
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.home_presets_more),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PurplePrimary
+                )
+                Icon(
+                    imageVector = AppIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = PurplePrimary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            PRESETS.forEach { preset ->
-                val isSelected = (name == preset.name)
+        // 3개 핵심 프리셋 카드 (SCR-001 #3 피그마 스타일)
+        val currentWCm = formState.widthText.toFloatOrNull()?.let { MeasurementUnit.displayToCm(it, unit) }
+        val currentDCm = formState.depthText.toFloatOrNull()?.let { MeasurementUnit.displayToCm(it, unit) }
+        val currentHCm = formState.heightText.toFloatOrNull()?.let { MeasurementUnit.displayToCm(it, unit) }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            PRESETS.forEachIndexed { index, preset ->
+                val presetName = stringResource(preset.nameResId)
+                val isSelected = (
+                    formState.name == presetName || formState.name == preset.fallbackName
+                    ) && currentWCm != null && currentDCm != null && currentHCm != null &&
+                    abs(currentWCm - preset.w) < 0.5f &&
+                    abs(currentDCm - preset.d) < 0.5f &&
+                    abs(currentHCm - preset.h) < 0.5f
+
                 Card(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable {
-                            name = preset.name
-                            widthText = preset.w.toInt().toString()
-                            depthText = preset.d.toInt().toString()
-                            heightText = preset.h.toInt().toString()
-                        },
+                        .clickable { applyPreset(preset) },
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isSelected) PurpleLightBg else CardGrayBg
+                        containerColor = if (isSelected) Color.White else CardGrayBg
                     ),
-                    border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, PurplePrimary) else null
+                    border = BorderStroke(
+                        width = if (isSelected) 1.5.dp else 1.dp,
+                        color = if (isSelected) PurplePrimary else BorderLight
+                    )
                 ) {
                     Column(
                         modifier = Modifier
-                            .padding(12.dp)
+                            .padding(horizontal = 8.dp, vertical = 11.dp)
                             .fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(if (isSelected) PurplePrimary else Color.White),
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (isSelected) PurpleLightBg else Color.White),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("📦", fontSize = 14.sp)
+                            Icon(
+                                imageVector = if (index == 0) AppIcons.Layers else AppIcons.Cube,
+                                contentDescription = null,
+                                tint = PurplePrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(preset.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
                         Text(
-                            "${preset.w.toInt()} × ${preset.d.toInt()} × ${preset.h.toInt()}",
+                            text = presetName,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextDark,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${MeasurementUnit.formatValue(preset.w, unit)} × ${MeasurementUnit.formatValue(preset.d, unit)} × ${MeasurementUnit.formatValue(preset.h, unit)}",
                             fontSize = 10.sp,
-                            color = TextMuted
+                            color = TextMuted,
+                            maxLines = 1
                         )
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
+        // AR로 공간 확인하기 CTA 버튼 (SCR-001 #4)
         Button(
             onClick = {
-                val w = widthText.toFloatOrNull() ?: 0f
-                val d = depthText.toFloatOrNull() ?: 0f
-                val h = heightText.toFloatOrNull() ?: 0f
+                val trimmedName = formState.name.trim()
+                if (trimmedName.isEmpty()) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.toast_name_required),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@Button
+                }
 
-                if (w in 10f..300f && d in 10f..300f && h in 10f..300f) {
-                    val config = FurnitureConfig(name = name, widthCm = w, depthCm = d, heightCm = h)
+                val rawW = formState.widthText.toFloatOrNull() ?: 0f
+                val rawD = formState.depthText.toFloatOrNull() ?: 0f
+                val rawH = formState.heightText.toFloatOrNull() ?: 0f
 
-                    // Room DB에 동기화 저장
+                val wCm = MeasurementUnit.displayToCm(rawW, unit)
+                val dCm = MeasurementUnit.displayToCm(rawD, unit)
+                val hCm = MeasurementUnit.displayToCm(rawH, unit)
+
+                val config = FurnitureConfig(
+                    name = trimmedName,
+                    widthCm = wCm,
+                    depthCm = dCm,
+                    heightCm = hCm,
+                    isNew = formState.isNew
+                )
+
+                if (config.isValid()) {
                     coroutineScope.launch {
+                        val existing = db.furnitureDao().getAllFurnitureOnce()
+                        val (nextX, nextY) = LayoutPlacementHelper.computeNextOffset(existing, wCm, dCm)
                         db.furnitureDao().insertFurniture(
                             FurnitureEntity(
-                                name = name,
-                                widthCm = w,
-                                depthCm = d,
-                                heightCm = h,
-                                xOffsetDp = (20..150).random().toFloat(),
-                                yOffsetDp = (20..200).random().toFloat(),
-                                isNew = true
+                                name = trimmedName,
+                                widthCm = wCm,
+                                depthCm = dCm,
+                                heightCm = hCm,
+                                xOffsetDp = nextX,
+                                yOffsetDp = nextY,
+                                isNew = formState.isNew
                             )
                         )
                     }
-
                     onNavigateToAR(config)
                 } else {
-                    Toast.makeText(context, "치수는 10cm ~ 300cm 범위 내로 입력해주세요.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.toast_invalid_dimensions),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
+                .height(52.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("📷 ", fontSize = 16.sp)
-                Text("AR로 공간 확인하기", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Icon(
+                    imageVector = AppIcons.Camera,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(19.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.home_cta_ar),
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
@@ -333,9 +609,168 @@ fun HomeScreenUI(onNavigateToAR: (FurnitureConfig) -> Unit) {
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("🛡 입력한 치수는 기기에만 안전하게 저장돼요", fontSize = 11.sp, color = TextMuted)
+            Icon(
+                imageVector = AppIcons.Shield,
+                contentDescription = null,
+                tint = TextMuted,
+                modifier = Modifier.size(13.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = stringResource(R.string.home_privacy_note),
+                fontSize = 11.sp,
+                color = TextMuted
+            )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(14.dp))
+    }
+
+    // [SFR-001] 추가 가구 프리셋 바텀시트
+    if (showPresetsBottomSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showPresetsBottomSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = Color.White
+        ) {
+            CompositionLocalProvider(
+                LocalContext provides context,
+                LocalConfiguration provides activeConfig
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 28.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.home_presets_sheet_title),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark
+                            )
+                            Text(
+                                text = stringResource(R.string.home_presets_sheet_sub),
+                                fontSize = 12.sp,
+                                color = TextMuted
+                            )
+                        }
+                        IconButton(onClick = { showPresetsBottomSheet = false }) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.lang_sheet_close),
+                                tint = TextMuted
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ALL_PRESETS.forEach { preset ->
+                        val presetName = stringResource(preset.nameResId)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    applyPreset(preset)
+                                    showPresetsBottomSheet = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(PurpleLightBg),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = AppIcons.Cube,
+                                        contentDescription = null,
+                                        tint = PurplePrimary,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = presetName,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TextDark
+                                )
+                            }
+                            Text(
+                                text = "${MeasurementUnit.formatValue(preset.w, unit)} × ${MeasurementUnit.formatValue(preset.d, unit)} × ${MeasurementUnit.formatValue(preset.h, unit)} ${unit.label}",
+                                fontSize = 12.sp,
+                                color = TextMuted
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DimensionInputField(
+    modifier: Modifier,
+    label: String,
+    value: String,
+    unitLabel: String,
+    onValueChange: (String) -> Unit
+) {
+    Column(modifier = modifier) {
+        Text(text = label, fontSize = 12.sp, color = TextMuted)
+        Spacer(modifier = Modifier.height(4.dp))
+        OutlinedTextField(
+            value = value,
+            onValueChange = { raw ->
+                val filtered = raw.filter { it.isDigit() || it == '.' }
+                if (filtered.count { it == '.' } <= 1) {
+                    onValueChange(filtered)
+                }
+            },
+            suffix = { Text(text = unitLabel, fontSize = 11.5.sp, color = TextMuted) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White,
+                focusedBorderColor = PurplePrimary,
+                unfocusedBorderColor = BorderLight
+            ),
+            singleLine = true
+        )
+    }
+}
+
+@Composable
+private fun FurnitureTypeChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        color = if (selected) PurpleLightBg else Color.White,
+        border = BorderStroke(1.dp, if (selected) PurplePrimary else BorderLight)
+    ) {
+        Text(
+            text = label,
+            fontSize = 10.5.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) PurplePrimary else TextMuted,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+        )
     }
 }
