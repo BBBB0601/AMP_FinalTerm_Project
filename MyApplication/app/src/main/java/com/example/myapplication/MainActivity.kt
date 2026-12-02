@@ -1,8 +1,6 @@
 package com.example.myapplication
 
 import android.os.Bundle
-import android.util.Log
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -35,7 +33,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.model.AppSettings
 import com.example.myapplication.model.FurnitureConfig
-import com.example.myapplication.model.MeasurementUnit
 import com.example.myapplication.model.SettingsRepository
 import com.example.myapplication.ui.AppIcons
 import com.example.myapplication.ui.HomeFormState
@@ -68,15 +65,12 @@ class MainActivity : ComponentActivity() {
                             settingsRepo.save(updated)
                         },
                         onNavigateToAR = { config ->
-                            Log.d("ARBridgeMock", "UnitySendMessage(ARBridgeManager, OnReceiveFurnitureData): ${config.toUnityJson()}")
-                            val dimsSummary = "${MeasurementUnit.formatWithUnit(config.widthCm, settings.unit)} × " +
-                                "${MeasurementUnit.formatWithUnit(config.depthCm, settings.unit)} × " +
-                                MeasurementUnit.formatWithUnit(config.heightCm, settings.unit)
-                            Toast.makeText(
-                                localizedContext,
-                                localizedContext.getString(R.string.toast_ar_bridge_ready, config.name, dimsSummary),
-                                Toast.LENGTH_LONG
-                            ).show()
+                            val intent = RoomFitARActivity.createIntent(
+                                context = this,
+                                furnitureName = config.name,
+                                furnitureJson = config.toUnityJson()
+                            )
+                            startActivity(intent)
                         }
                     )
                 }
