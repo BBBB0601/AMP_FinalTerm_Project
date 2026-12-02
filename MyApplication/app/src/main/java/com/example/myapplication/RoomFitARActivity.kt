@@ -389,6 +389,19 @@ class RoomFitARActivity : UnityPlayerActivity() {
         }
     }
 
+    @Keep
+    fun OnModelLoadStatusChanged(success: Boolean, message: String) {
+        mainHandler.post {
+            if (!success && message.isNotBlank()) {
+                android.widget.Toast.makeText(
+                    this,
+                    "3D 모델 로드 실패(기본 박스로 표시): $message",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
     private fun triggerCollisionHaptic() {
         try {
             val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

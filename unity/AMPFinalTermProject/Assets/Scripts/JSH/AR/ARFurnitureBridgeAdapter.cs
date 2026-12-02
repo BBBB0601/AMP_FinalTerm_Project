@@ -32,6 +32,19 @@ namespace RoomFitAR.AR
         [Tooltip("가구 생성 시 전면 60cm 통행 동선 가이드 초기 표시 여부")]
         private bool showClearanceGuideByDefault = true;
 
+        [Header("Runtime 3D Model (GLB / SFR-008)")]
+        [SerializeField]
+        [Tooltip("JSON에 modelPath가 포함되었을 때 glTFast로 런타임 .glb 모델을 로드할지 여부")]
+        private bool enableGlbModelLoading = true;
+
+        [SerializeField]
+        [Tooltip("false: 입력 치수(W×D×H)에 정확히 맞춤(권장) / true: 원본 비율 유지 후 바운딩 박스 안에 맞춤")]
+        private bool preserveModelAspectRatio = false;
+
+        [SerializeField]
+        [Tooltip("에디터 테스트용: JSON에 modelPath가 비어 있을 때 강제로 로드할 로컬 .glb 경로")]
+        private string debugOverrideModelPath = string.Empty;
+
         private readonly List<cshFurniture> trackedFurnitures = new();
         private bool isClearanceGuideVisible;
 
@@ -126,6 +139,30 @@ namespace RoomFitAR.AR
                 checker = instance.AddComponent<cshCollisionChecker>();
             }
             checker.furniture = furniture;
+
+            if (enableGlbModelLoading)
+            {
+                string resolvedModelPath = config != null && config.HasModelPath
+                    ? config.modelPath
+                    : debugOverrideModelPath;
+
+                if (!string.IsNullOrWhiteSpace(resolvedModelPath))
+                {
+                    RuntimeGlbModelLoader glbLoader = instance.GetComponent<RuntimeGlbModelLoader>();
+                    if (glbLoader == null)
+                    {
+                        glbLoader = instance.AddComponent<RuntimeGlbModelLoader>();
+                    }
+
+                    Vector3 targetSizeMeters = new Vector3(width, height, depth);
+                    glbLoader.LoadModel(
+                        furniture,
+                        resolvedModelPath,
+                        targetSizeMeters,
+                        preserveModelAspectRatio,
+                        (success, message) => bridgeManager?.ReportModelLoadStatus(success, message));
+                }
+            }
 
             PruneDestroyedFurnitures();
             trackedFurnitures.Add(furniture);

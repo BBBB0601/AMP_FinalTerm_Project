@@ -72,7 +72,8 @@ data class FurnitureConfig(
     val widthCm: Float,
     val depthCm: Float,
     val heightCm: Float,
-    val isNew: Boolean = true
+    val isNew: Boolean = true,
+    val modelPath: String? = null
 ) {
     val widthM: Float get() = widthCm / 100f
     val depthM: Float get() = depthCm / 100f
@@ -86,26 +87,33 @@ data class FurnitureConfig(
     }
 
     fun toUnityJson(): String {
-        val escapedName = buildString {
-            for (ch in name.trim()) {
-                when (ch) {
-                    '\\' -> append("\\\\")
-                    '"' -> append("\\\"")
-                    '\n' -> append("\\n")
-                    '\r' -> append("\\r")
-                    '\t' -> append("\\t")
-                    else -> append(ch)
-                }
-            }
-        }
-        return String.format(
+        val escapedName = escapeJson(name.trim())
+        val baseFields = String.format(
             Locale.US,
-            """{"name":"%s","width":%.4f,"depth":%.4f,"height":%.4f,"unit":"meter"}""",
+            """"name":"%s","width":%.4f,"depth":%.4f,"height":%.4f,"unit":"meter"""",
             escapedName,
             widthM,
             depthM,
             heightM
         )
+        return if (!modelPath.isNullOrBlank()) {
+            """{$baseFields,"modelPath":"${escapeJson(modelPath.trim())}"}"""
+        } else {
+            "{$baseFields}"
+        }
+    }
+
+    private fun escapeJson(raw: String): String = buildString {
+        for (ch in raw) {
+            when (ch) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> append(ch)
+            }
+        }
     }
 
     companion object {

@@ -1,6 +1,10 @@
 package com.example.myapplication.ui
 
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -66,6 +71,8 @@ import com.example.myapplication.model.FurniturePreset
 import com.example.myapplication.model.LayoutPlacementHelper
 import com.example.myapplication.model.MeasurementUnit
 import com.example.myapplication.model.PRESETS
+import com.example.myapplication.network.HuggingFaceTrellisClient
+import com.example.myapplication.network.ImageTo3DService
 import com.example.myapplication.ui.theme.BorderLight
 import com.example.myapplication.ui.theme.CardGrayBg
 import com.example.myapplication.ui.theme.PurpleLightBg
@@ -73,6 +80,7 @@ import com.example.myapplication.ui.theme.PurplePrimary
 import com.example.myapplication.ui.theme.TextDark
 import com.example.myapplication.ui.theme.TextMuted
 import com.example.myapplication.util.DimensionsParser
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -136,6 +144,144 @@ fun HomeScreenUI(
             )
         )
     }
+
+    // [SFR-008] 사진 -> 3D(.glb) 변환 상태 및 서비스
+    val imageTo3DService: ImageTo3DService = remember { HuggingFaceTrellisClient() }
+    var flowState by remember { mutableStateOf<ImageTo3DFlowState>(ImageTo3DFlowState.Idle) }
+    var activeGenerationJob by remember { mutableStateOf<Job?>(null) }
+    var pendingTargetConfig by remember { mutableStateOf<FurnitureConfig?>(null) }
+
+    fun validateAndBuildConfig(): FurnitureConfig? {
+        val trimmedName = formState.name.trim()
+        if (trimmedName.isEmpty()) {
+            Toast.makeText(
+                context,
+                context.getString(R.string.toast_name_required),
+                Toast.LENGTH_SHORT
+            ).show()
+            return null
+        }
+
+        val rawW = formState.widthText.toFloatOrNull() ?: 0f
+        val rawD = formState.depthText.toFloatOrNull() ?: 0f
+        val rawH = formState.heightText.toFloatOrNull() ?: 0f
+
+        val wCm = MeasurementUnit.displayToCm(rawW, unit)
+        val dCm = MeasurementUnit.displayToCm(rawD, unit)
+        val hCm = MeasurementUnit.displayToCm(rawH, unit)
+
+        val config = FurnitureConfig(
+            name = trimmedName,
+            widthCm = wCm,
+            depthCm = dCm,
+            heightCm = hCm,
+            isNew = formState.isNew
+        )
+
+        return if (config.isValid()) {
+            config
+        } else {
+            Toast.makeText(
+                context,
+                context.getString(R.string.toast_invalid_dimensions),
+                Toast.LENGTH_SHORT
+            ).show()
+            null
+        }
+    }
+
+    fun startImageTo3DGeneration(uri: Uri, targetConfig: FurnitureConfig) {
+        activeGenerationJob?.cancel()
+        flowState = ImageTo3DFlowState.Generating(
+            selectedImageUri = uri,
+            targetConfig = targetConfig,
+            progressMessage = "서버에 사진을 업로드할 준비를 하고 있어요..."
+        )
+        activeGenerationJob = coroutineScope.launch {
+            val result = imageTo3DService.generateGlbFromImage(
+                context = context,
+                imageUri = uri,
+                onProgress = { msg ->
+                    flowState = ImageTo3DFlowState.Generating(
+                        selectedImageUri = uri,
+                        targetConfig = targetConfig,
+                        progressMessage = msg
+                    )
+                }
+            )
+            flowState = result.fold(
+                onSuccess = { generated ->
+                    ImageTo3DFlowState.PreviewConfirm(
+                        selectedImageUri = uri,
+                        targetConfig = targetConfig,
+                        result = generated
+                    )
+                },
+                onFailure = { error ->
+                    ImageTo3DFlowState.Failed(
+                        selectedImageUri = uri,
+                        targetConfig = targetConfig,
+                        errorMessage = error.message ?: "알 수 없는 네트워크 오류가 발생했습니다."
+                    )
+                }
+            )
+        }
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        val config = pendingTargetConfig
+        if (uri != null && config != null) {
+            startImageTo3DGeneration(uri, config)
+        }
+    }
+
+    fun launchWithSave(config: FurnitureConfig) {
+        coroutineScope.launch {
+            val existing = db.furnitureDao().getAllFurnitureOnce()
+            val (nextX, nextY) = LayoutPlacementHelper.computeNextOffset(existing, config.widthCm, config.depthCm)
+            db.furnitureDao().insertFurniture(
+                FurnitureEntity(
+                    name = config.name,
+                    widthCm = config.widthCm,
+                    depthCm = config.depthCm,
+                    heightCm = config.heightCm,
+                    xOffsetDp = nextX,
+                    yOffsetDp = nextY,
+                    isNew = config.isNew
+                )
+            )
+        }
+        onNavigateToAR(config)
+    }
+
+    ImageTo3DFlowDialog(
+        state = flowState,
+        onDismiss = {
+            activeGenerationJob?.cancel()
+            activeGenerationJob = null
+            flowState = ImageTo3DFlowState.Idle
+        },
+        onRetry = { uri, targetConfig -> startImageTo3DGeneration(uri, targetConfig) },
+        onRepickPhoto = { targetConfig ->
+            activeGenerationJob?.cancel()
+            activeGenerationJob = null
+            pendingTargetConfig = targetConfig
+            flowState = ImageTo3DFlowState.Idle
+            photoPickerLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        },
+        onFallbackToBox = { fallbackConfig ->
+            flowState = ImageTo3DFlowState.Idle
+            launchWithSave(fallbackConfig)
+        },
+        onConfirmAndLaunchAR = { confirmedConfig ->
+            flowState = ImageTo3DFlowState.Idle
+            launchWithSave(confirmedConfig)
+        }
+    )
 
     Column(
         modifier = Modifier
@@ -529,56 +675,8 @@ fun HomeScreenUI(
         // AR로 공간 확인하기 CTA 버튼 (SCR-001 #4)
         Button(
             onClick = {
-                val trimmedName = formState.name.trim()
-                if (trimmedName.isEmpty()) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.toast_name_required),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@Button
-                }
-
-                val rawW = formState.widthText.toFloatOrNull() ?: 0f
-                val rawD = formState.depthText.toFloatOrNull() ?: 0f
-                val rawH = formState.heightText.toFloatOrNull() ?: 0f
-
-                val wCm = MeasurementUnit.displayToCm(rawW, unit)
-                val dCm = MeasurementUnit.displayToCm(rawD, unit)
-                val hCm = MeasurementUnit.displayToCm(rawH, unit)
-
-                val config = FurnitureConfig(
-                    name = trimmedName,
-                    widthCm = wCm,
-                    depthCm = dCm,
-                    heightCm = hCm,
-                    isNew = formState.isNew
-                )
-
-                if (config.isValid()) {
-                    coroutineScope.launch {
-                        val existing = db.furnitureDao().getAllFurnitureOnce()
-                        val (nextX, nextY) = LayoutPlacementHelper.computeNextOffset(existing, wCm, dCm)
-                        db.furnitureDao().insertFurniture(
-                            FurnitureEntity(
-                                name = trimmedName,
-                                widthCm = wCm,
-                                depthCm = dCm,
-                                heightCm = hCm,
-                                xOffsetDp = nextX,
-                                yOffsetDp = nextY,
-                                isNew = formState.isNew
-                            )
-                        )
-                    }
-                    onNavigateToAR(config)
-                } else {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.toast_invalid_dimensions),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
+                val config = validateAndBuildConfig() ?: return@Button
+                launchWithSave(config)
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -597,6 +695,42 @@ fun HomeScreenUI(
                 Text(
                     text = stringResource(R.string.home_cta_ar),
                     fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        OutlinedButton(
+            onClick = {
+                val config = validateAndBuildConfig() ?: return@OutlinedButton
+                pendingTargetConfig = config
+                photoPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = PurpleLightBg,
+                contentColor = PurplePrimary
+            ),
+            border = BorderStroke(1.5.dp, PurplePrimary)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = AppIcons.Cube,
+                    contentDescription = null,
+                    tint = PurplePrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "사진으로 3D 모델 생성 후 AR 확인하기 (AI)",
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
