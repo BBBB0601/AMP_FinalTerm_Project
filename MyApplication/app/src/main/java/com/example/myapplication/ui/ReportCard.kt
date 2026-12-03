@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.example.myapplication.R
 import com.example.myapplication.model.FurnitureEntity
 import com.example.myapplication.model.LayoutMetrics
+import com.example.myapplication.model.RoomEntity
 import com.example.myapplication.model.RoomOccupancyLevel
 import com.example.myapplication.ui.theme.BorderLight
 import com.example.myapplication.ui.theme.CardGrayBg
@@ -40,8 +41,11 @@ import com.example.myapplication.ui.theme.TextMuted
 import java.util.Locale
 
 @Composable
-fun FurnitureReportCard(furnitureList: List<FurnitureEntity>) {
-    val metrics = LayoutMetrics.calculate(furnitureList)
+fun FurnitureReportCard(
+    furnitureList: List<FurnitureEntity>,
+    room: RoomEntity = RoomEntity(name = stringResource(R.string.room_default_name))
+) {
+    val metrics = LayoutMetrics.calculate(furnitureList, roomAreaM2 = room.areaM2)
 
     val (statusText, statusColor) = when (metrics.level) {
         RoomOccupancyLevel.COMFORTABLE -> stringResource(R.string.report_status_comfortable) to GreenAccent
@@ -104,7 +108,11 @@ fun FurnitureReportCard(furnitureList: List<FurnitureEntity>) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = stringResource(R.string.report_occupancy_label),
+                        text = stringResource(
+                            R.string.report_occupancy_label,
+                            room.name,
+                            String.format(Locale.US, "%.1f", metrics.roomAreaM2)
+                        ),
                         fontSize = 12.sp,
                         color = TextMuted
                     )
