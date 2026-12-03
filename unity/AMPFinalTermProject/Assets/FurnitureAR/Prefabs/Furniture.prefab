@@ -141,9 +141,10 @@ MonoBehaviour:
   guideGridMaterial: {fileID: 2100000, guid: 81613103e3159b54196cce2710ba0b81, type: 2}
   widthLabel: {fileID: 4527199484452425454}
   heightLabel: {fileID: 4372401491573759346}
-  labelGap: 0.03
-  safeColor: {r: 0, g: 0.85, b: 0.8, a: 0.35}
-  collidingColor: {r: 1, g: 0.1, b: 0.1, a: 0.6}
+  labelGap: 0.05
+  labelBackgroundMaterial: {fileID: 2100000, guid: a43c82ed8eee4cf1a693a59ff7eea636, type: 2}
+  safeColor: {r: 0, g: 0.85, b: 0.8, a: 0.22}
+  collidingColor: {r: 1, g: 0.1, b: 0.1, a: 0.45}
   guideColor: {r: 1, g: 0.85, b: 0, a: 0.4}
   isPlaced: 0
   isColliding: 0
