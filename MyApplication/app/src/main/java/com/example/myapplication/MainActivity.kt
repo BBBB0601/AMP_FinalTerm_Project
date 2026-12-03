@@ -92,6 +92,7 @@ fun MainAppScreen(
     onNavigateToAR: (FurnitureConfig) -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) } // 0: 홈, 1: 저장한 배치, 2: 설정
+    var selectedRoomId by rememberSaveable { mutableIntStateOf(1) }
     var homeFormState by remember { mutableStateOf(HomeFormState()) }
 
     Scaffold(
@@ -164,10 +165,14 @@ fun MainAppScreen(
                 0 -> HomeScreenUI(
                     formState = homeFormState,
                     onFormStateChange = { homeFormState = it },
+                    selectedRoomId = selectedRoomId,
+                    onSelectRoomId = { selectedRoomId = it },
                     unit = settings.unit,
                     onNavigateToAR = onNavigateToAR
                 )
                 1 -> SavedLayoutsScreenUI(
+                    selectedRoomId = selectedRoomId,
+                    onSelectRoomId = { selectedRoomId = it },
                     unit = settings.unit,
                     onNavigateToAR = onNavigateToAR
                 )

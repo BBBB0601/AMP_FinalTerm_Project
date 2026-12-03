@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -147,7 +149,24 @@ class RoomFitUiTest {
 
         // 저장한 배치 탭으로 이동 후 리포트 카드 및 목록 렌더링 확인
         composeTestRule.onNodeWithText("저장한 배치").performClick()
-        composeTestRule.onNodeWithText("저장된 원룸 도면").assertIsDisplayed()
-        composeTestRule.onNodeWithText("배치된 가구 목록").assertIsDisplayed()
+        composeTestRule.onNodeWithText("우리 집 방 & 가구 도면").assertIsDisplayed()
+        composeTestRule.onNodeWithText("+ 방 추가").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("배치된 가구 목록").performScrollTo().assertIsDisplayed()
+
+        val existingAnbangCount = composeTestRule
+            .onAllNodesWithText("안방 (15.2㎡)")
+            .fetchSemanticsNodes()
+            .size
+
+        // 새 방 추가 바텀시트 열기 및 저장 검증
+        composeTestRule.onNodeWithText("+ 방 추가").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("새 방 추가").assertIsDisplayed()
+        composeTestRule.onNodeWithText("안방 (400×380)").performClick()
+        composeTestRule.onNodeWithText("저장하기").performScrollTo().performClick()
+
+        // 새로 만든 '안방' 방이 칩에 추가 표시되는지 확인
+        val updatedAnbangChips = composeTestRule.onAllNodesWithText("안방 (15.2㎡)")
+        assertEquals(existingAnbangCount + 1, updatedAnbangChips.fetchSemanticsNodes().size)
+        updatedAnbangChips.onLast().performScrollTo().assertIsDisplayed()
     }
 }

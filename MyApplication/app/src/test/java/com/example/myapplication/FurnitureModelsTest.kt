@@ -6,7 +6,9 @@ import com.example.myapplication.model.FurnitureEntity
 import com.example.myapplication.model.LayoutMetrics
 import com.example.myapplication.model.LayoutPlacementHelper
 import com.example.myapplication.model.MeasurementUnit
+import com.example.myapplication.model.RoomEntity
 import com.example.myapplication.model.RoomOccupancyLevel
+import com.example.myapplication.model.WallSide
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -90,7 +92,7 @@ class FurnitureModelsTest {
         val second = LayoutPlacementHelper.computeNextOffset(existing, 80f, 40f)
         assertNotEquals(first, second)
         assertTrue(second.first >= 8f)
-        assertTrue(second.second >= 14f)
+        assertTrue(second.second >= 8f)
     }
 
     @Test
@@ -99,5 +101,41 @@ class FurnitureModelsTest {
         assertEquals(AppLanguage.KO, AppLanguage.fromDisplayName("한국어"))
         assertEquals(AppLanguage.EN, AppLanguage.fromDisplayName("English"))
         assertEquals(AppLanguage.KO, AppLanguage.fromDisplayName("日本語"))
+    }
+
+    @Test
+    fun smartPlacement_avoidsExistingFurnitureAndDoorClearance() {
+        val room = RoomEntity(
+            id = 1,
+            name = "안방",
+            widthCm = 400f,
+            depthCm = 400f,
+            doorWall = WallSide.BOTTOM.key,
+            doorOffsetRatio = 0.2f
+        )
+        val (canvasW, canvasH) = LayoutPlacementHelper.roomCanvasSizeDp(room)
+        val first = LayoutPlacementHelper.findSmartPlacementOffset(room, emptyList(), 120f, 60f)
+        val existing = listOf(
+            FurnitureEntity(
+                id = 1,
+                name = "책상",
+                widthCm = 120f,
+                depthCm = 60f,
+                heightCm = 75f,
+                xOffsetDp = first.first,
+                yOffsetDp = first.second,
+                roomId = 1
+            )
+        )
+        val second = LayoutPlacementHelper.findSmartPlacementOffset(room, existing, 110f, 200f)
+
+        val (w1, h1) = LayoutPlacementHelper.blockSizeDp(120f, 60f, room, canvasW, canvasH)
+        val (w2, h2) = LayoutPlacementHelper.blockSizeDp(110f, 200f, room, canvasW, canvasH)
+        val box1 = LayoutPlacementHelper.RectBox(first.first, first.second, first.first + w1, first.second + h1)
+        val box2 = LayoutPlacementHelper.RectBox(second.first, second.second, second.first + w2, second.second + h2)
+        assertEquals(0f, box1.overlapArea(box2), 0.01f)
+
+        val doorBox = LayoutPlacementHelper.doorClearanceRect(room, canvasW, canvasH)!!
+        assertEquals(0f, box2.overlapArea(doorBox), 0.01f)
     }
 }

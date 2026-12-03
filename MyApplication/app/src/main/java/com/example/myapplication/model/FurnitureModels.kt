@@ -3,6 +3,8 @@ package com.example.myapplication.model
 import androidx.annotation.StringRes
 import com.example.myapplication.R
 import java.util.Locale
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 enum class MeasurementUnit(val label: String) {
@@ -135,6 +137,18 @@ val ALL_PRESETS = PRESETS + listOf(
     FurniturePreset(R.string.preset_table, "2인 식탁", 90f, 70f, 74f, isFeatured = false)
 )
 
+data class RoomTemplate(
+    @param:StringRes val labelResId: Int,
+    val widthCm: Float,
+    val depthCm: Float
+)
+
+val ROOM_TEMPLATES = listOf(
+    RoomTemplate(R.string.room_template_studio, 350f, 350f),
+    RoomTemplate(R.string.room_template_bedroom, 400f, 380f),
+    RoomTemplate(R.string.room_template_living, 500f, 420f)
+)
+
 enum class RoomOccupancyLevel {
     COMFORTABLE,
     MODERATE,
@@ -149,7 +163,7 @@ data class LayoutMetrics(
     val level: RoomOccupancyLevel
 ) {
     companion object {
-        const val DEFAULT_STUDIO_AREA_M2 = 12.0f
+        const val DEFAULT_STUDIO_AREA_M2 = 12.25f
 
         fun calculate(
             furnitureList: List<FurnitureEntity>,
@@ -185,19 +199,152 @@ data class LayoutMetrics(
 
 object LayoutPlacementHelper {
     const val PLAN_CANVAS_WIDTH_DP = 280f
-    const val PLAN_CANVAS_HEIGHT_DP = 290f
+    const val PLAN_CANVAS_HEIGHT_DP = 280f
+    private const val MARGIN_DP = 8f
 
-    fun blockSizeDp(widthCm: Float, depthCm: Float): Pair<Float, Float> {
-        val blockW = (widthCm * 0.65f).coerceIn(58f, 160f)
-        val blockH = (depthCm * 0.65f).coerceIn(36f, 120f)
-        return blockW to blockH
+    data class RectBox(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+        fun overlapArea(other: RectBox): Float {
+            val xOverlap = max(0f, min(right, other.right) - max(left, other.left))
+            val yOverlap = max(0f, min(bottom, other.bottom) - max(top, other.top))
+            return xOverlap * yOverlap
+        }
     }
 
-    fun clampOffset(xDp: Float, yDp: Float, widthCm: Float, depthCm: Float): Pair<Float, Float> {
-        val (blockW, blockH) = blockSizeDp(widthCm, depthCm)
-        val maxX = (PLAN_CANVAS_WIDTH_DP - blockW - 8f).coerceAtLeast(8f)
-        val maxY = (PLAN_CANVAS_HEIGHT_DP - blockH - 22f).coerceAtLeast(12f)
-        return xDp.coerceIn(8f, maxX) to yDp.coerceIn(14f, maxY)
+    fun roomCanvasSizeDp(
+        room: RoomEntity,
+        maxWidthDp: Float = PLAN_CANVAS_WIDTH_DP,
+        maxHeightDp: Float = PLAN_CANVAS_HEIGHT_DP
+    ): Pair<Float, Float> {
+        val safeW = room.widthCm.coerceAtLeast(100f)
+        val safeD = room.depthCm.coerceAtLeast(100f)
+        val aspect = (safeW / safeD).coerceIn(0.45f, 2.2f)
+        var outW = maxWidthDp
+        var outH = outW / aspect
+        if (outH > maxHeightDp) {
+            outH = maxHeightDp
+            outW = outH * aspect
+        }
+        return outW to outH
+    }
+
+    fun blockSizeDp(
+        widthCm: Float,
+        depthCm: Float,
+        room: RoomEntity = RoomEntity(name = "기본"),
+        canvasWidthDp: Float = PLAN_CANVAS_WIDTH_DP,
+        canvasHeightDp: Float = PLAN_CANVAS_HEIGHT_DP,
+        rotationDeg: Int = 0
+    ): Pair<Float, Float> {
+        val effW = if (rotationDeg % 180 == 90) depthCm else widthCm
+        val effD = if (rotationDeg % 180 == 90) widthCm else depthCm
+        val maxW = (canvasWidthDp - MARGIN_DP * 2).coerceAtLeast(42f)
+        val maxH = (canvasHeightDp - MARGIN_DP * 2).coerceAtLeast(32f)
+        val rawW = (effW / room.widthCm.coerceAtLeast(100f)) * canvasWidthDp
+        val rawH = (effD / room.depthCm.coerceAtLeast(100f)) * canvasHeightDp
+        return rawW.coerceIn(42f.coerceAtMost(maxW), maxW) to rawH.coerceIn(32f.coerceAtMost(maxH), maxH)
+    }
+
+    fun clampOffset(
+        xDp: Float,
+        yDp: Float,
+        widthCm: Float,
+        depthCm: Float,
+        room: RoomEntity = RoomEntity(name = "기본"),
+        canvasWidthDp: Float = PLAN_CANVAS_WIDTH_DP,
+        canvasHeightDp: Float = PLAN_CANVAS_HEIGHT_DP,
+        rotationDeg: Int = 0
+    ): Pair<Float, Float> {
+        val (blockW, blockH) = blockSizeDp(widthCm, depthCm, room, canvasWidthDp, canvasHeightDp, rotationDeg)
+        val maxX = (canvasWidthDp - blockW - MARGIN_DP).coerceAtLeast(MARGIN_DP)
+        val maxY = (canvasHeightDp - blockH - MARGIN_DP).coerceAtLeast(MARGIN_DP)
+        return xDp.coerceIn(MARGIN_DP, maxX) to yDp.coerceIn(MARGIN_DP, maxY)
+    }
+
+    fun doorClearanceRect(
+        room: RoomEntity,
+        canvasWidthDp: Float,
+        canvasHeightDp: Float
+    ): RectBox? {
+        val wall = WallSide.fromKey(room.doorWall)
+        if (wall == WallSide.NONE) return null
+
+        val ratio = room.doorOffsetRatio.coerceIn(0.1f, 0.9f)
+        val doorWidthDp = ((90f / room.widthCm.coerceAtLeast(100f)) * canvasWidthDp).coerceIn(36f, 80f)
+        val clearanceDepthDp = ((70f / room.depthCm.coerceAtLeast(100f)) * canvasHeightDp).coerceIn(28f, 65f)
+        val doorHeightSideDp = ((90f / room.depthCm.coerceAtLeast(100f)) * canvasHeightDp).coerceIn(36f, 80f)
+        val clearanceSideWidthDp = ((70f / room.widthCm.coerceAtLeast(100f)) * canvasWidthDp).coerceIn(28f, 65f)
+
+        return when (wall) {
+            WallSide.BOTTOM -> {
+                val center = (canvasWidthDp * ratio).coerceIn(doorWidthDp / 2f, canvasWidthDp - doorWidthDp / 2f)
+                RectBox(center - doorWidthDp / 2f, canvasHeightDp - clearanceDepthDp, center + doorWidthDp / 2f, canvasHeightDp)
+            }
+            WallSide.TOP -> {
+                val center = (canvasWidthDp * ratio).coerceIn(doorWidthDp / 2f, canvasWidthDp - doorWidthDp / 2f)
+                RectBox(center - doorWidthDp / 2f, 0f, center + doorWidthDp / 2f, clearanceDepthDp)
+            }
+            WallSide.LEFT -> {
+                val center = (canvasHeightDp * ratio).coerceIn(doorHeightSideDp / 2f, canvasHeightDp - doorHeightSideDp / 2f)
+                RectBox(0f, center - doorHeightSideDp / 2f, clearanceSideWidthDp, center + doorHeightSideDp / 2f)
+            }
+            WallSide.RIGHT -> {
+                val center = (canvasHeightDp * ratio).coerceIn(doorHeightSideDp / 2f, canvasHeightDp - doorHeightSideDp / 2f)
+                RectBox(canvasWidthDp - clearanceSideWidthDp, center - doorHeightSideDp / 2f, canvasWidthDp, center + doorHeightSideDp / 2f)
+            }
+            WallSide.NONE -> null
+        }
+    }
+
+    /**
+     * 기존 가구들과 출입문 동선 영역을 피해 비어 있는 최적 좌표(dp)를 계산합니다.
+     */
+    fun findSmartPlacementOffset(
+        room: RoomEntity,
+        existing: List<FurnitureEntity>,
+        widthCm: Float,
+        depthCm: Float,
+        rotationDeg: Int = 0
+    ): Pair<Float, Float> {
+        val (canvasW, canvasH) = roomCanvasSizeDp(room)
+        val (blockW, blockH) = blockSizeDp(widthCm, depthCm, room, canvasW, canvasH, rotationDeg)
+
+        val occupiedBoxes = existing.map { item ->
+            val (w, h) = blockSizeDp(item.widthCm, item.depthCm, room, canvasW, canvasH, item.rotationDeg)
+            val (clampedX, clampedY) = clampOffset(item.xOffsetDp, item.yOffsetDp, item.widthCm, item.depthCm, room, canvasW, canvasH, item.rotationDeg)
+            RectBox(clampedX - 4f, clampedY - 4f, clampedX + w + 4f, clampedY + h + 4f)
+        }
+        val doorBox = doorClearanceRect(room, canvasW, canvasH)
+
+        val maxX = (canvasW - blockW - MARGIN_DP).coerceAtLeast(MARGIN_DP)
+        val maxY = (canvasH - blockH - MARGIN_DP).coerceAtLeast(MARGIN_DP)
+        val step = 12f
+
+        var bestX = MARGIN_DP
+        var bestY = MARGIN_DP
+        var bestScore = Float.MAX_VALUE
+
+        var y = MARGIN_DP
+        while (y <= maxY + 0.5f) {
+            var x = MARGIN_DP
+            while (x <= maxX + 0.5f) {
+                val candidate = RectBox(x, y, x + blockW, y + blockH)
+                val furnitureOverlap = occupiedBoxes.sumOf { candidate.overlapArea(it).toDouble() }.toFloat()
+                val doorOverlap = doorBox?.let { candidate.overlapArea(it) } ?: 0f
+                val totalPenalty = furnitureOverlap * 2f + doorOverlap
+                if (totalPenalty == 0f) {
+                    return x.coerceIn(MARGIN_DP, maxX) to y.coerceIn(MARGIN_DP, maxY)
+                }
+                if (totalPenalty < bestScore) {
+                    bestScore = totalPenalty
+                    bestX = x.coerceIn(MARGIN_DP, maxX)
+                    bestY = y.coerceIn(MARGIN_DP, maxY)
+                }
+                x += step
+            }
+            y += step
+        }
+
+        return bestX to bestY
     }
 
     fun computeNextOffset(
@@ -205,11 +352,11 @@ object LayoutPlacementHelper {
         widthCm: Float,
         depthCm: Float
     ): Pair<Float, Float> {
-        val index = existing.size
-        val col = index % 2
-        val row = (index / 2) % 3
-        val rawX = 16f + col * 116f
-        val rawY = 20f + row * 78f
-        return clampOffset(rawX, rawY, widthCm, depthCm)
+        return findSmartPlacementOffset(
+            room = RoomEntity(name = "기본"),
+            existing = existing,
+            widthCm = widthCm,
+            depthCm = depthCm
+        )
     }
 }

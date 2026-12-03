@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +68,7 @@ import com.example.myapplication.model.FurniturePreset
 import com.example.myapplication.model.LayoutPlacementHelper
 import com.example.myapplication.model.MeasurementUnit
 import com.example.myapplication.model.PRESETS
+import com.example.myapplication.model.RoomEntity
 import com.example.myapplication.ui.theme.BorderLight
 import com.example.myapplication.ui.theme.CardGrayBg
 import com.example.myapplication.ui.theme.PurpleLightBg
@@ -90,6 +93,8 @@ data class HomeFormState(
 fun HomeScreenUI(
     formState: HomeFormState = HomeFormState(),
     onFormStateChange: (HomeFormState) -> Unit = {},
+    selectedRoomId: Int = 1,
+    onSelectRoomId: (Int) -> Unit = {},
     unit: MeasurementUnit = MeasurementUnit.CM,
     onNavigateToAR: (FurnitureConfig) -> Unit
 ) {
@@ -98,6 +103,18 @@ fun HomeScreenUI(
     val clipboardManager = LocalClipboardManager.current
     val coroutineScope = rememberCoroutineScope()
     val db = remember { AppDatabase.getDatabase(context.applicationContext) }
+
+    val defaultRoomName = stringResource(R.string.room_default_name)
+    LaunchedEffect(Unit) {
+        val defaultRoom = db.ensureDefaultRoom(defaultRoomName)
+        if (selectedRoomId <= 0) {
+            onSelectRoomId(defaultRoom.id)
+        }
+    }
+    val roomList by db.roomDao().getAllRooms().collectAsState(initial = emptyList())
+    val activeRoom = roomList.firstOrNull { it.id == selectedRoomId }
+        ?: roomList.firstOrNull()
+        ?: RoomEntity(id = 1, name = defaultRoomName)
 
     var showPresetsBottomSheet by remember { mutableStateOf(false) }
 
@@ -257,6 +274,30 @@ fun HomeScreenUI(
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
+
+                if (roomList.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_label_room),
+                            fontSize = 11.5.sp,
+                            color = TextMuted
+                        )
+                        roomList.forEach { room ->
+                            FurnitureTypeChip(
+                                label = room.name,
+                                selected = room.id == activeRoom.id,
+                                onClick = { onSelectRoomId(room.id) }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
 
                 // 가구 이름 + 신규/기존 구분 칩
                 Row(
@@ -557,8 +598,15 @@ fun HomeScreenUI(
 
                 if (config.isValid()) {
                     coroutineScope.launch {
-                        val existing = db.furnitureDao().getAllFurnitureOnce()
-                        val (nextX, nextY) = LayoutPlacementHelper.computeNextOffset(existing, wCm, dCm)
+                        val ensuredRoom = db.ensureDefaultRoom(defaultRoomName)
+                        val targetRoom = roomList.firstOrNull { it.id == activeRoom.id } ?: ensuredRoom
+                        val existing = db.furnitureDao().getFurnitureByRoomOnce(targetRoom.id)
+                        val (nextX, nextY) = LayoutPlacementHelper.findSmartPlacementOffset(
+                            room = targetRoom,
+                            existing = existing,
+                            widthCm = wCm,
+                            depthCm = dCm
+                        )
                         db.furnitureDao().insertFurniture(
                             FurnitureEntity(
                                 name = trimmedName,
@@ -567,7 +615,8 @@ fun HomeScreenUI(
                                 heightCm = hCm,
                                 xOffsetDp = nextX,
                                 yOffsetDp = nextY,
-                                isNew = formState.isNew
+                                isNew = formState.isNew,
+                                roomId = targetRoom.id
                             )
                         )
                     }
