@@ -2,6 +2,7 @@ package com.example.myapplication
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -57,7 +58,10 @@ class MainActivity : ComponentActivity() {
                     SettingsRepository.createLocalizedContext(baseContext, settings.language)
                 }
 
-                CompositionLocalProvider(LocalContext provides localizedContext) {
+                CompositionLocalProvider(
+                    LocalContext provides localizedContext,
+                    LocalActivityResultRegistryOwner provides this@MainActivity
+                ) {
                     MainAppScreen(
                         settings = settings,
                         onSettingsChanged = { updated ->

@@ -1,5 +1,7 @@
 package com.example.myapplication
 
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,25 +38,42 @@ class RoomFitUiTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    @Composable
+    private fun LocalizedTestContent(
+        language: AppLanguage,
+        content: @Composable () -> Unit
+    ) {
+        MyApplicationTheme {
+            val baseContext = LocalContext.current
+            val activityResultRegistryOwner = LocalActivityResultRegistryOwner.current
+            val localizedContext = remember(language) {
+                SettingsRepository.createLocalizedContext(baseContext, language)
+            }
+            val providedValues = buildList {
+                add(LocalContext provides localizedContext)
+                if (activityResultRegistryOwner != null) {
+                    add(LocalActivityResultRegistryOwner provides activityResultRegistryOwner)
+                }
+            }.toTypedArray()
+            CompositionLocalProvider(*providedValues) {
+                content()
+            }
+        }
+    }
+
     @Test
     fun homeScreen_presetAndNavigationCallback_sendCorrectConfig() {
         var launchedConfig: FurnitureConfig? = null
 
         composeTestRule.setContent {
-            MyApplicationTheme {
-                val baseContext = LocalContext.current
-                val koContext = remember {
-                    SettingsRepository.createLocalizedContext(baseContext, AppLanguage.KO)
-                }
+            LocalizedTestContent(AppLanguage.KO) {
                 var state by remember { mutableStateOf(HomeFormState()) }
-                CompositionLocalProvider(LocalContext provides koContext) {
-                    HomeScreenUI(
-                        formState = state,
-                        onFormStateChange = { state = it },
-                        unit = MeasurementUnit.CM,
-                        onNavigateToAR = { launchedConfig = it }
-                    )
-                }
+                HomeScreenUI(
+                    formState = state,
+                    onFormStateChange = { state = it },
+                    unit = MeasurementUnit.CM,
+                    onNavigateToAR = { launchedConfig = it }
+                )
             }
         }
 
@@ -97,19 +116,13 @@ class RoomFitUiTest {
     @Test
     fun mainAppScreen_settingsPersistAcrossTabs_andLanguageSwitchUpdatesUi() {
         composeTestRule.setContent {
-            MyApplicationTheme {
-                val baseContext = LocalContext.current
-                var settings by remember { mutableStateOf(AppSettings()) }
-                val localizedContext = remember(settings.language) {
-                    SettingsRepository.createLocalizedContext(baseContext, settings.language)
-                }
-                CompositionLocalProvider(LocalContext provides localizedContext) {
-                    MainAppScreen(
-                        settings = settings,
-                        onSettingsChanged = { settings = it },
-                        onNavigateToAR = {}
-                    )
-                }
+            var settings by remember { mutableStateOf(AppSettings()) }
+            LocalizedTestContent(settings.language) {
+                MainAppScreen(
+                    settings = settings,
+                    onSettingsChanged = { settings = it },
+                    onNavigateToAR = {}
+                )
             }
         }
 
@@ -141,19 +154,13 @@ class RoomFitUiTest {
     @Test
     fun mainAppScreen_addFurnitureAndOpenSavedLayouts_rendersReportAndList() {
         composeTestRule.setContent {
-            MyApplicationTheme {
-                val baseContext = LocalContext.current
-                val settings by remember { mutableStateOf(AppSettings()) }
-                val localizedContext = remember(settings.language) {
-                    SettingsRepository.createLocalizedContext(baseContext, settings.language)
-                }
-                CompositionLocalProvider(LocalContext provides localizedContext) {
-                    MainAppScreen(
-                        settings = settings,
-                        onSettingsChanged = {},
-                        onNavigateToAR = {}
-                    )
-                }
+            val settings by remember { mutableStateOf(AppSettings()) }
+            LocalizedTestContent(settings.language) {
+                MainAppScreen(
+                    settings = settings,
+                    onSettingsChanged = {},
+                    onNavigateToAR = {}
+                )
             }
         }
 
