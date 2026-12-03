@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,9 +32,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -44,6 +49,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +77,7 @@ import com.example.myapplication.model.FurniturePreset
 import com.example.myapplication.model.LayoutPlacementHelper
 import com.example.myapplication.model.MeasurementUnit
 import com.example.myapplication.model.PRESETS
+import com.example.myapplication.model.RoomEntity
 import com.example.myapplication.network.HuggingFaceTrellisClient
 import com.example.myapplication.network.ImageTo3DService
 import com.example.myapplication.ui.theme.BorderLight
@@ -85,10 +92,10 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 data class HomeFormState(
-    val name: String = "책상",
-    val widthText: String = "120",
-    val depthText: String = "60",
-    val heightText: String = "75",
+    val name: String = "",
+    val widthText: String = "",
+    val depthText: String = "",
+    val heightText: String = "",
     val isNew: Boolean = true,
     val lastUnit: MeasurementUnit = MeasurementUnit.CM
 )
@@ -98,6 +105,8 @@ data class HomeFormState(
 fun HomeScreenUI(
     formState: HomeFormState = HomeFormState(),
     onFormStateChange: (HomeFormState) -> Unit = {},
+    selectedRoomId: Int = 1,
+    onSelectRoomId: (Int) -> Unit = {},
     unit: MeasurementUnit = MeasurementUnit.CM,
     onNavigateToAR: (FurnitureConfig) -> Unit
 ) {
@@ -107,7 +116,20 @@ fun HomeScreenUI(
     val coroutineScope = rememberCoroutineScope()
     val db = remember { AppDatabase.getDatabase(context.applicationContext) }
 
+    val defaultRoomName = stringResource(R.string.room_default_name)
+    LaunchedEffect(Unit) {
+        val defaultRoom = db.ensureDefaultRoom(defaultRoomName)
+        if (selectedRoomId <= 0) {
+            onSelectRoomId(defaultRoom.id)
+        }
+    }
+    val roomList by db.roomDao().getAllRooms().collectAsState(initial = emptyList())
+    val activeRoom = roomList.firstOrNull { it.id == selectedRoomId }
+        ?: roomList.firstOrNull()
+        ?: RoomEntity(id = 1, name = defaultRoomName)
+
     var showPresetsBottomSheet by remember { mutableStateOf(false) }
+    var roomDropdownExpanded by remember { mutableStateOf(false) }
 
     // 설정에서 단위(cm <-> inch)가 변경되면 현재 입력된 수치도 자동 환산
     LaunchedEffect(unit) {
@@ -239,8 +261,15 @@ fun HomeScreenUI(
 
     fun launchWithSave(config: FurnitureConfig) {
         coroutineScope.launch {
-            val existing = db.furnitureDao().getAllFurnitureOnce()
-            val (nextX, nextY) = LayoutPlacementHelper.computeNextOffset(existing, config.widthCm, config.depthCm)
+            val ensuredRoom = db.ensureDefaultRoom(defaultRoomName)
+            val targetRoom = roomList.firstOrNull { it.id == activeRoom.id } ?: ensuredRoom
+            val existing = db.furnitureDao().getFurnitureByRoomOnce(targetRoom.id)
+            val (nextX, nextY) = LayoutPlacementHelper.findSmartPlacementOffset(
+                room = targetRoom,
+                existing = existing,
+                widthCm = config.widthCm,
+                depthCm = config.depthCm
+            )
             db.furnitureDao().insertFurniture(
                 FurnitureEntity(
                     name = config.name,
@@ -249,7 +278,8 @@ fun HomeScreenUI(
                     heightCm = config.heightCm,
                     xOffsetDp = nextX,
                     yOffsetDp = nextY,
-                    isNew = config.isNew
+                    isNew = config.isNew,
+                    roomId = targetRoom.id
                 )
             )
         }
@@ -322,8 +352,10 @@ fun HomeScreenUI(
                 )
             }
             IconButton(onClick = {
-                val defaultPreset = PRESETS.first()
-                applyPreset(defaultPreset)
+                roomDropdownExpanded = false
+                pendingTargetConfig = null
+                onFormStateChange(HomeFormState(lastUnit = unit))
+                onSelectRoomId(roomList.firstOrNull()?.id ?: 1)
             }) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
@@ -402,6 +434,93 @@ fun HomeScreenUI(
                     color = TextDark
                 )
 
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // 배치할 방 선택 스크롤 박스
+                val selectableRooms = if (roomList.isNotEmpty()) roomList else listOf(activeRoom)
+                val formatRoomLabel: (RoomEntity) -> String = { room ->
+                    "${room.name} (${MeasurementUnit.formatValue(room.widthCm, unit)}×${MeasurementUnit.formatValue(room.depthCm, unit)}${unit.label})"
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_label_room),
+                        fontSize = 12.sp,
+                        color = TextMuted
+                    )
+                    ExposedDropdownMenuBox(
+                        expanded = roomDropdownExpanded,
+                        onExpandedChange = { roomDropdownExpanded = !roomDropdownExpanded },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color.White,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (roomDropdownExpanded) PurplePrimary else BorderLight
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(40.dp)
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = formatRoomLabel(activeRoom),
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = TextDark,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                    expanded = roomDropdownExpanded
+                                )
+                            }
+                        }
+                        ExposedDropdownMenu(
+                            expanded = roomDropdownExpanded,
+                            onDismissRequest = { roomDropdownExpanded = false },
+                            modifier = Modifier
+                                .background(Color.White)
+                                .heightIn(max = 220.dp)
+                        ) {
+                            selectableRooms.forEach { room ->
+                                val isSelected = room.id == activeRoom.id
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = formatRoomLabel(room),
+                                            fontSize = 14.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (isSelected) PurplePrimary else TextDark,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    onClick = {
+                                        onSelectRoomId(room.id)
+                                        roomDropdownExpanded = false
+                                    },
+                                    modifier = Modifier.background(
+                                        if (isSelected) PurpleLightBg.copy(alpha = 0.55f) else Color.White
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // 가구 이름 + 신규/기존 구분 칩

@@ -14,6 +14,7 @@
     <string name="home_step_1">STEP 1</string>
     <string name="home_est_time">약 30초</string>
     <string name="home_card_title">가구 정보를 알려주세요</string>
+    <string name="home_label_room">배치할 방</string>
     <string name="home_label_name">가구 이름</string>
     <string name="home_hint_name">예: 책상, 3단 서랍장</string>
     <string name="home_label_type">배치 구분</string>
@@ -39,6 +40,34 @@
     <string name="preset_wardrobe">원룸 옷장</string>
     <string name="preset_table">2인 식탁</string>
 
+    <!-- Room Templates & Editor -->
+    <string name="room_default_name">내 원룸</string>
+    <string name="room_template_studio">원룸 (350×350)</string>
+    <string name="room_template_bedroom">안방 (400×380)</string>
+    <string name="room_template_living">거실 (500×420)</string>
+    <string name="room_add_chip">+ 방 추가</string>
+    <string name="room_edit_desc">방 구조 설정</string>
+    <string name="room_editor_add_title">새 방 추가</string>
+    <string name="room_editor_edit_title">방 구조 커스터마이징</string>
+    <string name="room_editor_name_label">방 이름</string>
+    <string name="room_editor_name_hint">예: 안방, 작은방, 거실</string>
+    <string name="room_editor_size_preset">빠른 크기 선택</string>
+    <string name="room_editor_width_label">방 가로</string>
+    <string name="room_editor_depth_label">방 세로</string>
+    <string name="room_editor_door_wall">출입문 벽면</string>
+    <string name="room_editor_door_pos">출입문 위치</string>
+    <string name="room_editor_window_wall">창문 벽면</string>
+    <string name="room_editor_window_pos">창문 위치</string>
+    <string name="room_wall_bottom">하단</string>
+    <string name="room_wall_top">상단</string>
+    <string name="room_wall_left">좌측</string>
+    <string name="room_wall_right">우측</string>
+    <string name="room_wall_none">없음</string>
+    <string name="room_editor_save">저장하기</string>
+    <string name="room_editor_delete">이 방 삭제</string>
+    <string name="room_toast_invalid">방 이름과 크기(150cm ~ 1000cm)를 확인해주세요.</string>
+    <string name="room_toast_min_one">최소 1개의 방은 유지해야 합니다.</string>
+
     <!-- Home Toasts & Validation -->
     <string name="toast_parse_success">치수를 자동으로 추출했습니다!</string>
     <string name="toast_parse_fail">치수 형식을 찾을 수 없습니다.</string>
@@ -49,25 +78,30 @@
 
     <!-- Saved Layouts Screen -->
     <string name="saved_eyebrow">MY ROOM LAYOUT</string>
-    <string name="saved_title">저장된 원룸 도면</string>
+    <string name="saved_title">우리 집 방 &amp; 가구 도면</string>
     <string name="saved_count_badge">총 %1$d개 가구</string>
-    <string name="saved_subtitle">배치된 가구 위치와 새로 검증한 가구를 평면도에서 확인하세요.</string>
+    <string name="saved_subtitle">방 크기에 맞춰 기존 가구를 세팅하고 새 가구는 빈자리에 자동 배치해 보세요.</string>
     <string name="saved_legend_new">새로 추가된 가구</string>
     <string name="saved_legend_existing">기존 배치 가구</string>
-    <string name="saved_door_label">현관</string>
-    <string name="saved_empty_plan">저장된 가구가 없습니다.\n홈 탭에서 가구를 추가해보세요!</string>
-    <string name="saved_drag_hint">도면 위 가구를 드래그해서 위치를 조정할 수 있어요</string>
+    <string name="saved_door_label">문</string>
+    <string name="saved_empty_plan">이 방에 저장된 가구가 없습니다.\n기존 가구를 추가하거나 홈에서 AR 검증해보세요!</string>
+    <string name="saved_drag_hint">드래그로 위치 이동 · 목록에서 90° 회전 · 새 가구는 빈자리에 자동 배치</string>
+    <string name="saved_quick_add_existing">+ 기존 가구 추가</string>
+    <string name="saved_quick_add_title">기존 배치 가구 빠르게 추가</string>
+    <string name="saved_quick_add_sub">현재 방(%1$s)의 빈 공간에 자동으로 배치됩니다.</string>
+    <string name="saved_btn_add_place">도면에 배치하기</string>
     <string name="saved_list_title">배치된 가구 목록</string>
     <string name="saved_list_empty">배치된 가구가 없습니다.</string>
     <string name="saved_badge_new">NEW</string>
     <string name="saved_badge_existing">기존</string>
     <string name="saved_item_dims">가로 %1$s × 깊이 %2$s × 높이 %3$s</string>
+    <string name="saved_btn_rotate">90° 회전</string>
     <string name="saved_btn_reverify">AR 재검증</string>
     <string name="saved_desc_share">공유하기</string>
     <string name="saved_desc_delete_all">전체 삭제</string>
     <string name="saved_desc_delete">삭제</string>
     <string name="saved_toast_no_share">공유할 가구 배치 정보가 없습니다.</string>
-    <string name="saved_toast_cleared">모든 가구 배치가 초기화되었습니다.</string>
+    <string name="saved_toast_cleared">현재 방의 가구 배치가 초기화되었습니다.</string>
     <string name="saved_toast_saved_gallery">배치 리포트가 갤러리(Pictures/RoomFitAR)에 저장되었습니다.</string>
     <string name="saved_toast_share_fail">이미지 공유 중 오류가 발생했습니다.</string>
     <string name="saved_share_subject">RoomFit AR 배치 리포트</string>
@@ -79,7 +113,7 @@
     <string name="report_status_comfortable">동선 쾌적 (통행 원활)</string>
     <string name="report_status_moderate">적정 배치 (Clearance 60cm 확보)</string>
     <string name="report_status_tight">공간 협소 (문열림/동선 간섭 주의)</string>
-    <string name="report_occupancy_label">원룸 면적 점유율 (12㎡ 기준)</string>
+    <string name="report_occupancy_label">%1$s 면적 점유율 (%2$s㎡ 기준)</string>
     <string name="report_area_label">총 점유 면적</string>
     <string name="report_volume_label">총 체적 (부피)</string>
 

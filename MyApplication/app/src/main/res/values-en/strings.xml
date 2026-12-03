@@ -14,6 +14,7 @@
     <string name="home_step_1">STEP 1</string>
     <string name="home_est_time">~30 sec</string>
     <string name="home_card_title">Enter furniture info</string>
+    <string name="home_label_room">Target Room</string>
     <string name="home_label_name">Furniture Name</string>
     <string name="home_hint_name">e.g. Desk, Drawer</string>
     <string name="home_label_type">Category</string>
@@ -39,6 +40,34 @@
     <string name="preset_wardrobe">Wardrobe</string>
     <string name="preset_table">2-Seat Table</string>
 
+    <!-- Room Templates & Editor -->
+    <string name="room_default_name">My Studio</string>
+    <string name="room_template_studio">Studio (350×350)</string>
+    <string name="room_template_bedroom">Bedroom (400×380)</string>
+    <string name="room_template_living">Living (500×420)</string>
+    <string name="room_add_chip">+ Add Room</string>
+    <string name="room_edit_desc">Edit Room</string>
+    <string name="room_editor_add_title">Add New Room</string>
+    <string name="room_editor_edit_title">Customize Room Layout</string>
+    <string name="room_editor_name_label">Room Name</string>
+    <string name="room_editor_name_hint">e.g. Bedroom, Living Room</string>
+    <string name="room_editor_size_preset">Quick Size Presets</string>
+    <string name="room_editor_width_label">Room Width</string>
+    <string name="room_editor_depth_label">Room Depth</string>
+    <string name="room_editor_door_wall">Door Wall</string>
+    <string name="room_editor_door_pos">Door Position</string>
+    <string name="room_editor_window_wall">Window Wall</string>
+    <string name="room_editor_window_pos">Window Position</string>
+    <string name="room_wall_bottom">Bottom</string>
+    <string name="room_wall_top">Top</string>
+    <string name="room_wall_left">Left</string>
+    <string name="room_wall_right">Right</string>
+    <string name="room_wall_none">None</string>
+    <string name="room_editor_save">Save Room</string>
+    <string name="room_editor_delete">Delete Room</string>
+    <string name="room_toast_invalid">Check room name and dimensions (150cm ~ 1000cm).</string>
+    <string name="room_toast_min_one">At least one room is required.</string>
+
     <!-- Home Toasts & Validation -->
     <string name="toast_parse_success">Dimensions extracted automatically!</string>
     <string name="toast_parse_fail">Could not find valid dimension format.</string>
@@ -49,29 +78,34 @@
 
     <!-- Saved Layouts Screen -->
     <string name="saved_eyebrow">MY ROOM LAYOUT</string>
-    <string name="saved_title">Saved Room Layout</string>
+    <string name="saved_title">Rooms &amp; Floor Plan</string>
     <string name="saved_count_badge">%1$d items</string>
-    <string name="saved_subtitle">Review placed furniture and newly verified items on your floor plan.</string>
+    <string name="saved_subtitle">Customize each room, place existing items, and auto-fit new furniture in free space.</string>
     <string name="saved_legend_new">New furniture</string>
     <string name="saved_legend_existing">Existing furniture</string>
     <string name="saved_door_label">Door</string>
-    <string name="saved_empty_plan">No saved furniture yet.\nAdd one from the Home tab!</string>
-    <string name="saved_drag_hint">Drag furniture blocks to adjust positions on the plan</string>
+    <string name="saved_empty_plan">No furniture in this room yet.\nAdd existing items or check fit in AR!</string>
+    <string name="saved_drag_hint">Drag to move · Rotate 90° in list · New items auto-place in open space</string>
+    <string name="saved_quick_add_existing">+ Add Existing</string>
+    <string name="saved_quick_add_title">Quick Add Existing Furniture</string>
+    <string name="saved_quick_add_sub">Automatically placed in open space inside %1$s.</string>
+    <string name="saved_btn_add_place">Place on Plan</string>
     <string name="saved_list_title">Placed Furniture List</string>
     <string name="saved_list_empty">No furniture placed yet.</string>
     <string name="saved_badge_new">NEW</string>
     <string name="saved_badge_existing">EXISTING</string>
     <string name="saved_item_dims">W %1$s × D %2$s × H %3$s</string>
+    <string name="saved_btn_rotate">90°</string>
     <string name="saved_btn_reverify">AR Verify</string>
     <string name="saved_desc_share">Share</string>
     <string name="saved_desc_delete_all">Clear all</string>
     <string name="saved_desc_delete">Delete</string>
     <string name="saved_toast_no_share">No saved layout to share.</string>
-    <string name="saved_toast_cleared">All saved layouts cleared.</string>
+    <string name="saved_toast_cleared">Cleared all furniture in this room.</string>
     <string name="saved_toast_saved_gallery">Report saved to Pictures/RoomFitAR.</string>
     <string name="saved_toast_share_fail">Failed to share layout image.</string>
     <string name="saved_share_subject">RoomFit AR Layout Report</string>
-    <string name="saved_share_text">My studio furniture layout verified with RoomFit AR.</string>
+    <string name="saved_share_text">My room furniture layout verified with RoomFit AR.</string>
     <string name="saved_share_chooser">Share Layout Report</string>
 
     <!-- Report Card -->
@@ -79,7 +113,7 @@
     <string name="report_status_comfortable">Comfortable Flow</string>
     <string name="report_status_moderate">Balanced (60cm Clearance)</string>
     <string name="report_status_tight">Tight Space (Check Doors)</string>
-    <string name="report_occupancy_label">Studio Area Usage (12㎡ base)</string>
+    <string name="report_occupancy_label">%1$s Usage (%2$s㎡ base)</string>
     <string name="report_area_label">Total Footprint</string>
     <string name="report_volume_label">Total Volume</string>
 
