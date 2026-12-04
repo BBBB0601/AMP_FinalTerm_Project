@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -727,8 +728,9 @@ fun HomeScreenUI(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            PRESETS.forEachIndexed { index, preset ->
+            PRESETS.forEach { preset ->
                 val presetName = stringResource(preset.nameResId)
+                val iconVector = presetIcon(preset)
                 val isSelected = (
                     formState.name == presetName || formState.name == preset.fallbackName
                     ) && currentWCm != null && currentDCm != null && currentHCm != null &&
@@ -755,24 +757,26 @@ fun HomeScreenUI(
                             .fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) PurpleLightBg else Color.White),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (index == 0) AppIcons.Layers else AppIcons.Cube,
-                                contentDescription = null,
-                                tint = PurplePrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
+                        if (iconVector != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (isSelected) PurpleLightBg else Color.White),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = iconVector,
+                                    contentDescription = null,
+                                    tint = PurplePrimary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = presetName,
-                            fontSize = 12.sp,
+                            fontSize = if (iconVector != null) 12.sp else 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextDark,
                             maxLines = 1,
@@ -862,13 +866,6 @@ fun HomeScreenUI(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = AppIcons.Shield,
-                contentDescription = null,
-                tint = TextMuted,
-                modifier = Modifier.size(13.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = stringResource(R.string.home_privacy_note),
                 fontSize = 11.sp,
@@ -937,25 +934,28 @@ fun HomeScreenUI(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val sheetIcon = presetIcon(preset)
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(PurpleLightBg),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = AppIcons.Cube,
-                                        contentDescription = null,
-                                        tint = PurplePrimary,
-                                        modifier = Modifier.size(17.dp)
-                                    )
+                                if (sheetIcon != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(PurpleLightBg),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = sheetIcon,
+                                            contentDescription = null,
+                                            tint = PurplePrimary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
                                 }
-                                Spacer(modifier = Modifier.width(12.dp))
                                 Text(
                                     text = presetName,
-                                    fontSize = 14.sp,
+                                    fontSize = if (sheetIcon != null) 14.sp else 16.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = TextDark
                                 )
@@ -1026,4 +1026,14 @@ private fun FurnitureTypeChip(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
+}
+
+private fun presetIcon(preset: FurniturePreset): ImageVector? = when (preset.nameResId) {
+    R.string.preset_desk -> AppIcons.Desk
+    R.string.preset_drawer -> AppIcons.Drawer
+    R.string.preset_fridge -> AppIcons.Fridge
+    R.string.preset_bed -> AppIcons.Bed
+    R.string.preset_wardrobe -> AppIcons.Wardrobe
+    R.string.preset_table -> AppIcons.DiningTable
+    else -> null
 }

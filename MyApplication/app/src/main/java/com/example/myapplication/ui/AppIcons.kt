@@ -335,6 +335,164 @@ object AppIcons {
         }
     }
 
+    val Desk: ImageVector by lazy {
+        vectorIcon("Desk") {
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(3f, 7f)
+                horizontalLineTo(21f)
+                verticalLineTo(9.8f)
+                horizontalLineTo(3f)
+                close()
+                moveTo(4.5f, 9.8f)
+                verticalLineTo(19f)
+                moveTo(14.5f, 9.8f)
+                verticalLineTo(16f)
+                horizontalLineTo(19.5f)
+                verticalLineTo(19f)
+                moveTo(19.5f, 9.8f)
+                verticalLineTo(16f)
+                moveTo(16.2f, 12.9f)
+                horizontalLineTo(17.8f)
+            }
+        }
+    }
+
+    val Drawer: ImageVector by lazy {
+        vectorIcon("Drawer") {
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(5f, 4f)
+                horizontalLineTo(19f)
+                verticalLineTo(19f)
+                horizontalLineTo(5f)
+                close()
+                moveTo(5f, 9f)
+                horizontalLineTo(19f)
+                moveTo(5f, 14f)
+                horizontalLineTo(19f)
+                moveTo(10.5f, 6.5f)
+                horizontalLineTo(13.5f)
+                moveTo(10.5f, 11.5f)
+                horizontalLineTo(13.5f)
+                moveTo(10.5f, 16.5f)
+                horizontalLineTo(13.5f)
+                moveTo(6.5f, 19f)
+                verticalLineTo(21f)
+                moveTo(17.5f, 19f)
+                verticalLineTo(21f)
+            }
+        }
+    }
+
+    val Fridge: ImageVector by lazy {
+        vectorIcon("Fridge") {
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(6.5f, 3.5f)
+                horizontalLineTo(17.5f)
+                verticalLineTo(19.5f)
+                horizontalLineTo(6.5f)
+                close()
+                moveTo(6.5f, 9.5f)
+                horizontalLineTo(17.5f)
+                moveTo(9f, 5.5f)
+                verticalLineTo(7.5f)
+                moveTo(9f, 11.8f)
+                verticalLineTo(15.5f)
+                moveTo(8f, 19.5f)
+                verticalLineTo(21f)
+                moveTo(16f, 19.5f)
+                verticalLineTo(21f)
+            }
+        }
+    }
+
+    val Bed: ImageVector by lazy {
+        vectorIcon("Bed") {
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(4f, 6f)
+                verticalLineTo(18f)
+                moveTo(4f, 12f)
+                horizontalLineTo(20f)
+                verticalLineTo(18f)
+                moveTo(4f, 15f)
+                horizontalLineTo(20f)
+                moveTo(6f, 12f)
+                verticalLineTo(9.5f)
+                horizontalLineTo(10.5f)
+                verticalLineTo(12f)
+            }
+        }
+    }
+
+    val Wardrobe: ImageVector by lazy {
+        vectorIcon("Wardrobe") {
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(5f, 3.5f)
+                horizontalLineTo(19f)
+                verticalLineTo(20.5f)
+                horizontalLineTo(5f)
+                close()
+                moveTo(12f, 3.5f)
+                verticalLineTo(20.5f)
+                moveTo(9.8f, 10.5f)
+                verticalLineTo(13.5f)
+                moveTo(14.2f, 10.5f)
+                verticalLineTo(13.5f)
+            }
+        }
+    }
+
+    val DiningTable: ImageVector by lazy {
+        vectorIcon("DiningTable") {
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(3f, 8.5f)
+                horizontalLineTo(21f)
+                verticalLineTo(11f)
+                horizontalLineTo(3f)
+                close()
+                moveTo(5.5f, 11f)
+                verticalLineTo(19f)
+                moveTo(18.5f, 11f)
+                verticalLineTo(19f)
+            }
+        }
+    }
+
     private inline fun vectorIcon(
         name: String,
         block: ImageVector.Builder.() -> Unit
